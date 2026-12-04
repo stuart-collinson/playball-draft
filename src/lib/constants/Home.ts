@@ -14,14 +14,14 @@ export type HomeScreenKey = (typeof HOME_SCREENS)[number]["key"]
 const HIDDEN_HOME_SCREENS: readonly HomeScreenKey[] = [
   "newYear",
   "easter",
-  "christmas",
+  "teletext",
   "halloween",
   "cupFinal",
 ]
 
 export const HOME_SCREEN_TABS = HOME_SCREENS.filter(({ key }) => !HIDDEN_HOME_SCREENS.includes(key))
 
-export const DEFAULT_HOME_SCREEN: HomeScreenKey = "newspaper"
+export const DEFAULT_HOME_SCREEN: HomeScreenKey = "christmas"
 
 export const HOME_SHARE_COPIED_MS = 2000
 
