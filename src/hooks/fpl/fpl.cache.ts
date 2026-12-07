@@ -1,7 +1,6 @@
 import { FRESHNESS } from "@pbd/lib/freshness"
 import type { useTRPC } from "@pbd/trpc/react"
 import type { RouterInput } from "@pbd/types/api.types"
-import type { SkipToken } from "@tanstack/react-query"
 
 type Trpc = ReturnType<typeof useTRPC>
 
@@ -30,11 +29,8 @@ export const currentGwReturnsOptions = (trpc: Trpc, leagueIds: number[]) => ({
   ...FRESHNESS.live,
 })
 
-export const gameweekSummaryOptions = (
-  trpc: Trpc,
-  input: RouterInput["fpl"]["gameweekSummary"] | SkipToken,
-) => ({
-  ...trpc.fpl.gameweekSummary.queryOptions(input),
+export const gameweekSummaryOptions = (trpc: Trpc, leagueId: number) => ({
+  ...trpc.fpl.gameweekSummary.queryOptions({ leagueId }),
   ...FRESHNESS.live,
 })
 

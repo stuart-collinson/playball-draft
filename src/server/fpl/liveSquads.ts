@@ -13,15 +13,11 @@ import { fetchLeagueDetails } from "@pbd/server/fpl/leagueData"
 import type { EntryEventPicksResponse, EventLiveResponse, FplGame } from "@pbd/types/fpl.types"
 import type { EventSquads, LiveSquads } from "@pbd/types/liveSquads.types"
 
-const fetchEventSquads = async (
-  leagueIds: number[],
-  event: number,
-  liveRequest: Promise<EventLiveResponse | null>,
-): Promise<EventSquads> => {
+const fetchEventSquads = async (leagueIds: number[], event: number): Promise<EventSquads> => {
   const [leagueDetails, bootstrap, live] = await Promise.all([
     Promise.all(leagueIds.map(fetchLeagueDetails)),
     fetchBootstrapStatic(),
-    liveRequest,
+    fetchFplSafe<EventLiveResponse>(FPL_ENDPOINTS.eventLive(event), SERVER_TTL.EVENT_LIVE),
   ])
 
   const fixtures = liveFixtures(live)
@@ -59,11 +55,7 @@ export const fetchLiveSquads = async (leagueIds: number[]): Promise<LiveSquads |
   const currentEvent = game.current_event
   if (!currentEvent) return null
 
-  const eventSquads = await fetchEventSquads(
-    leagueIds,
-    currentEvent,
-    fetchFplSafe<EventLiveResponse>(FPL_ENDPOINTS.eventLive(currentEvent), SERVER_TTL.EVENT_LIVE),
-  )
+  const eventSquads = await fetchEventSquads(leagueIds, currentEvent)
 
   return {
     ...eventSquads,

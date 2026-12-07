@@ -19,7 +19,7 @@ export const GameweekSummary = ({ league }: Props): JSX.Element | null => {
 
   usePinnedPageScroll(open)
 
-  if (!gameState?.isGameweekActive) return null
+  if (!gameState?.isGameweekActive && !open) return null
 
   return (
     <Drawer direction="top" open={open} onOpenChange={setOpen}>

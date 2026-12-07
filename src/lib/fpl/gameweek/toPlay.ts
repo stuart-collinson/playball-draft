@@ -9,7 +9,6 @@ import type {
 
 export type FixtureProgress = {
   unfinishedByTeam: Map<number, number>
-  teamsWithFixtures: Set<number>
 }
 
 type FormationCounts = Map<number, number>
@@ -18,18 +17,16 @@ const LAST_STARTER_POSITION = 11
 
 export const buildFixtureProgress = (fixtures: EventLiveFixture[]): FixtureProgress => {
   const unfinishedByTeam = new Map<number, number>()
-  const teamsWithFixtures = new Set<number>()
 
   for (const fixture of fixtures) {
+    if (hasFixtureConcluded(fixture)) continue
+
     for (const teamId of [fixture.team_h, fixture.team_a]) {
-      teamsWithFixtures.add(teamId)
-      if (!hasFixtureConcluded(fixture)) {
-        unfinishedByTeam.set(teamId, (unfinishedByTeam.get(teamId) ?? 0) + 1)
-      }
+      unfinishedByTeam.set(teamId, (unfinishedByTeam.get(teamId) ?? 0) + 1)
     }
   }
 
-  return { unfinishedByTeam, teamsWithFixtures }
+  return { unfinishedByTeam }
 }
 
 export const remainingFixturesFor = (
