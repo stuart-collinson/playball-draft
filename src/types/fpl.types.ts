@@ -415,6 +415,12 @@ export type SquadLookups = {
   minutesByElement: Map<number, number>
 }
 
+export type ResolvedStarter = {
+  starter: EntryEventPick
+  remainingFixtures: number
+  substitute: EntryEventPick | null
+}
+
 export type GameweekReturnsLookups = SquadLookups & {
   returnsByElement: Map<number, GameweekReturns>
 }

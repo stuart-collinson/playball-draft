@@ -1,6 +1,7 @@
+import { FPL_IDLE_PROCESSING_STATUS } from "@pbd/lib/constants/Fpl"
 import { hasFixtureConcluded } from "@pbd/lib/fpl/gameweek/fixtures"
 import { hours, minutes } from "@pbd/lib/time"
-import type { EventLiveFixture, FplEvent } from "@pbd/types/fpl.types"
+import type { EventLiveFixture, FplEvent, FplGame } from "@pbd/types/fpl.types"
 import type { GamePhase } from "@pbd/types/game.types"
 
 const IMMINENT_BEFORE_KICKOFF_MS = minutes(30)
@@ -48,4 +49,13 @@ export const firstOpenEventId = (events: FplEvent[], now: Date): number | null =
     .sort((first, second) => first.id - second.id)
 
   return open[0]?.id ?? null
+}
+
+export const isGameweekActive = (game: FplGame, fixtures: EventLiveFixture[]): boolean => {
+  if (game.current_event === null) return false
+
+  const isSettled =
+    game.current_event_finished && game.processing_status === FPL_IDLE_PROCESSING_STATUS
+
+  return !isSettled && fixtures.some((fixture) => fixture.started)
 }

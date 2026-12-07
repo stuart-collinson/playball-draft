@@ -29,6 +29,11 @@ export const currentGwReturnsOptions = (trpc: Trpc, leagueIds: number[]) => ({
   ...FRESHNESS.live,
 })
 
+export const gameweekSummaryOptions = (trpc: Trpc, leagueId: number) => ({
+  ...trpc.fpl.gameweekSummary.queryOptions({ leagueId }),
+  ...FRESHNESS.live,
+})
+
 export const eventLiveOptions = (trpc: Trpc, eventId: number) => ({
   ...trpc.fpl.eventLive.queryOptions({ eventId }),
   ...FRESHNESS.live,
