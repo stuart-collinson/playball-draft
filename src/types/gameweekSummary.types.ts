@@ -17,8 +17,6 @@ export type SummaryPlayer = SummaryPlayerName & {
 export type SummaryAutoSub = {
   outgoing: SummaryPlayer
   incoming: SummaryPlayer
-  points: number
-  isPending: boolean
 }
 
 export type SummaryManager = {

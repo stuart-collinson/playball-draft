@@ -25,7 +25,7 @@ export const SummaryRaceStrip = ({ league, managers }: Props): JSX.Element => {
     axisStart + MIN_AXIS_SPAN,
     ...managers.map((manager) => manager.projected),
   )
-  const title = managers.some((manager) => manager.toPlay > 0) ? "Projected finish" : "Final points"
+  const title = managers.some((manager) => manager.toPlay > 0) ? "Projected Finish" : "Final Points"
   const positionOf = (points: number): number =>
     ((points - axisStart) / (axisEnd - axisStart)) * PERCENT
 

@@ -1,6 +1,4 @@
 import type { LeagueSlug } from "@pbd/lib/constants/Fpl"
-import type { SummaryStanding } from "@pbd/types/gameweekSummary.types"
-import { type LucideIcon, ShieldCheck, TrendingDown } from "lucide-react"
 
 export const SUMMARY_LEAGUE_STYLES: Record<
   LeagueSlug,
@@ -15,23 +13,6 @@ export const SUMMARY_LEAGUE_STYLES: Record<
     button: "border-champ-600/50 bg-champ-900/70 text-champ-400 hover:bg-champ-900",
     track: "bg-champ-500/45",
     marker: "bg-champ-400",
-  },
-}
-
-export const SUMMARY_STANDING_BADGES: Record<
-  SummaryStanding,
-  { label: string; icon: LucideIcon; className: string } | null
-> = {
-  bottom: {
-    label: "Bottom",
-    icon: TrendingDown,
-    className: "bg-rank-down/20 text-rank-down",
-  },
-  "in-it": null,
-  clear: {
-    label: "Clear",
-    icon: ShieldCheck,
-    className: "bg-muted text-muted-foreground",
   },
 }
 

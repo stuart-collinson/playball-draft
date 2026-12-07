@@ -200,13 +200,11 @@ describe("summariseLeagueWeek", () => {
       expect.objectContaining({
         outgoing: expect.objectContaining({ name: "Tzolis" }),
         incoming: expect.objectContaining({ name: "Kostoulas", fixturesLeft: 1 }),
-        points: 0,
-        isPending: true,
       }),
     ])
   })
 
-  it("adds the sub's points once his match is over", () => {
+  it("adds the sub's points to the total once his match is over", () => {
     const kostoulas: Member = {
       element: 2,
       position: 12,
@@ -225,7 +223,7 @@ describe("summariseLeagueWeek", () => {
 
     expect(manager?.points).toBe(1)
     expect(manager?.playersLeft).toEqual([])
-    expect(manager?.autoSubs[0]).toMatchObject({ points: 1, isPending: false })
+    expect(manager?.autoSubs[0]?.incoming).toMatchObject({ name: "Kostoulas", fixturesLeft: 0 })
   })
 
   it("breaks a tie on points with the real tiebreakers, so fewer goals sits lower", () => {

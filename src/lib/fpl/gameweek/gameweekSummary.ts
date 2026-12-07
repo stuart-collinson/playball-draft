@@ -71,13 +71,14 @@ const autoSubsIn = (resolved: ResolvedStarter[], context: SummaryContext): Summa
   resolved.flatMap((entry) => {
     if (!entry.substitute) return []
 
-    const fixturesLeft = remainingFixturesFor(entry.substitute, context.progress, context.lookups)
     return [
       {
         outgoing: summaryPlayer(entry.starter.element, 0, context),
-        incoming: summaryPlayer(entry.substitute.element, fixturesLeft, context),
-        points: context.lookups.pointsByElement.get(entry.substitute.element) ?? 0,
-        isPending: fixturesLeft > 0,
+        incoming: summaryPlayer(
+          entry.substitute.element,
+          remainingFixturesFor(entry.substitute, context.progress, context.lookups),
+          context,
+        ),
       },
     ]
   })

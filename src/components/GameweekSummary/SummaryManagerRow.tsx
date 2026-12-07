@@ -1,6 +1,5 @@
 import { SummaryAutoSubRow } from "@pbd/components/GameweekSummary/SummaryAutoSubRow"
 import { SummaryPlayerChip } from "@pbd/components/GameweekSummary/SummaryPlayerChip"
-import { SummaryStandingBadge } from "@pbd/components/GameweekSummary/SummaryStandingBadge"
 import { SummaryToPlayChip } from "@pbd/components/GameweekSummary/SummaryToPlayChip"
 import { PersonFace } from "@pbd/components/PersonFace/PersonFace"
 import { cn } from "@pbd/lib/className"
@@ -24,8 +23,10 @@ export const SummaryManagerRow = ({ manager }: Props): JSX.Element => {
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className="truncate text-sm font-bold text-foreground">{manager.name}</p>
-          <SummaryStandingBadge standing={manager.standing} />
+          <p className="truncate text-sm font-bold text-foreground">
+            {manager.name}
+            {manager.standing === "bottom" && <span className="sr-only">, currently bottom</span>}
+          </p>
           <SummaryToPlayChip toPlay={manager.toPlay} />
           <p className="ml-auto flex shrink-0 items-baseline gap-0.5 pl-1">
             <span className="text-2xl font-black leading-none tabular-nums text-foreground">
