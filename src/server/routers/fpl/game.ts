@@ -1,5 +1,9 @@
 import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
-import { deriveGamePhase, findNextDeadline } from "@pbd/lib/fpl/gameweek/gamePhase"
+import {
+  deriveGamePhase,
+  findNextDeadline,
+  isGameweekActive,
+} from "@pbd/lib/fpl/gameweek/gamePhase"
 import { SERVER_TTL, fetchFpl, fetchFplSafe } from "@pbd/server/fpl/client"
 import { publicProcedure } from "@pbd/server/trpc"
 import type { BootstrapStaticResponse, EventLiveResponse, FplGame } from "@pbd/types/fpl.types"
@@ -21,6 +25,7 @@ export const gameProcedures = {
       return {
         currentEvent: null,
         phase: "idle",
+        isGameweekActive: false,
         seasonOver,
         nextDeadline: findNextDeadline(bootstrap?.events?.data ?? [], new Date()),
       }
@@ -31,9 +36,12 @@ export const gameProcedures = {
       SERVER_TTL.EVENT_LIVE,
     )
 
+    const fixtures = live.fixtures ?? []
+
     return {
       currentEvent,
-      phase: deriveGamePhase(live.fixtures ?? [], new Date()),
+      phase: deriveGamePhase(fixtures, new Date()),
+      isGameweekActive: isGameweekActive(game, fixtures),
       seasonOver,
       nextDeadline: null,
     }

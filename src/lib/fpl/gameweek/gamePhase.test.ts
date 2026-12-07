@@ -2,8 +2,9 @@ import {
   deriveGamePhase,
   findNextDeadline,
   firstOpenEventId,
+  isGameweekActive,
 } from "@pbd/lib/fpl/gameweek/gamePhase"
-import type { EventLiveFixture, FplEvent } from "@pbd/types/fpl.types"
+import type { EventLiveFixture, FplEvent, FplGame } from "@pbd/types/fpl.types"
 import { describe, expect, it } from "vitest"
 
 const NOW = new Date("2026-08-22T14:00:00Z")
@@ -289,5 +290,48 @@ describe("firstOpenEventId", () => {
 
   it("returns null when there are no events", () => {
     expect(firstOpenEventId([], new Date("2026-08-14T12:00:00Z"))).toBeNull()
+  })
+})
+
+describe("isGameweekActive", () => {
+  const game = (overrides: Partial<FplGame>): FplGame => ({
+    current_event: 14,
+    current_event_finished: false,
+    next_event: 15,
+    processing_status: "n",
+    trades_time_for_approval: false,
+    waivers_processed: false,
+    ...overrides,
+  })
+
+  const kickedOff = [fixture({ started: true, finished_provisional: true }), fixture({ id: 2 })]
+  const notKickedOff = [fixture({}), fixture({ id: 2 })]
+
+  it("stays hidden before the first kick-off even though the deadline has passed", () => {
+    expect(isGameweekActive(game({}), notKickedOff)).toBe(false)
+  })
+
+  it("is active once a match has kicked off", () => {
+    expect(isGameweekActive(game({}), kickedOff)).toBe(true)
+  })
+
+  it("stays active after the last whistle until fpl settles the gameweek", () => {
+    const allPlayed = [fixture({ started: true, finished_provisional: true })]
+
+    expect(isGameweekActive(game({}), allPlayed)).toBe(true)
+  })
+
+  it("stays active while fpl is still processing a finished gameweek", () => {
+    const processing = game({ current_event_finished: true, processing_status: "p" })
+
+    expect(isGameweekActive(processing, kickedOff)).toBe(true)
+  })
+
+  it("ends once fpl has finished and processed the gameweek", () => {
+    expect(isGameweekActive(game({ current_event_finished: true }), kickedOff)).toBe(false)
+  })
+
+  it("is inactive when fpl has no current gameweek", () => {
+    expect(isGameweekActive(game({ current_event: null }), kickedOff)).toBe(false)
   })
 })

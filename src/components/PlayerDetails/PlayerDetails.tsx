@@ -15,6 +15,7 @@ import {
 } from "@pbd/components/ui/drawer"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@pbd/components/ui/tabs"
 import { usePinnedPageScroll } from "@pbd/hooks/usePinnedPageScroll"
+import { TOP_DRAWER_CLASSES } from "@pbd/lib/constants/Drawers"
 import { PARTICIPANT_BY_API_ID } from "@pbd/lib/constants/Participants"
 import { leagueLabelForId } from "@pbd/lib/leagues"
 import { personInitials } from "@pbd/lib/people"
@@ -27,9 +28,6 @@ type Props = {
   player: PlayerDialogData | null
   onClose: () => void
 }
-
-const DRAWER_CONTENT_CLASSES =
-  "mx-auto select-none bg-card sm:max-w-md data-[vaul-drawer-direction=top]:mb-0 data-[vaul-drawer-direction=top]:h-[min(84dvh,42rem)] data-[vaul-drawer-direction=top]:max-h-none data-[vaul-drawer-direction=top]:rounded-b-3xl"
 
 const TAB_CONTENT_CLASSES = "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2"
 
@@ -51,7 +49,7 @@ export const PlayerDetails = ({ player, onClose }: Props): JSX.Element => {
       }}
     >
       {shown && (
-        <DrawerContent className={DRAWER_CONTENT_CLASSES}>
+        <DrawerContent className={TOP_DRAWER_CLASSES}>
           <DrawerClose asChild>
             <Button
               variant="ghost"

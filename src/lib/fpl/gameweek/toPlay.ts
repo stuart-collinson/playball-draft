@@ -1,19 +1,20 @@
-import { GOALKEEPER_ELEMENT_TYPE } from "@pbd/lib/constants/Fpl"
+import { FORMATION_LIMITS, GOALKEEPER_ELEMENT_TYPE } from "@pbd/lib/constants/Fpl"
 import { hasFixtureConcluded } from "@pbd/lib/fpl/gameweek/fixtures"
-import type { EntryEventPick, EventLiveFixture, SquadLookups } from "@pbd/types/fpl.types"
-
-const LAST_STARTER_POSITION = 11
+import type {
+  EntryEventPick,
+  EventLiveFixture,
+  ResolvedStarter,
+  SquadLookups,
+} from "@pbd/types/fpl.types"
 
 export type FixtureProgress = {
   unfinishedByTeam: Map<number, number>
   teamsWithFixtures: Set<number>
 }
 
-type ResolvedStarter = {
-  starter: EntryEventPick
-  remainingFixtures: number
-  substitute: EntryEventPick | null
-}
+type FormationCounts = Map<number, number>
+
+const LAST_STARTER_POSITION = 11
 
 export const buildFixtureProgress = (fixtures: EventLiveFixture[]): FixtureProgress => {
   const unfinishedByTeam = new Map<number, number>()
@@ -31,7 +32,7 @@ export const buildFixtureProgress = (fixtures: EventLiveFixture[]): FixtureProgr
   return { unfinishedByTeam, teamsWithFixtures }
 }
 
-const remainingFixturesFor = (
+export const remainingFixturesFor = (
   pick: EntryEventPick,
   progress: FixtureProgress,
   lookups: SquadLookups,
@@ -41,52 +42,92 @@ const remainingFixturesFor = (
   return progress.unfinishedByTeam.get(teamId) ?? 0
 }
 
-const resolveStarters = (
+const hasPlayed = (pick: EntryEventPick, lookups: SquadLookups): boolean =>
+  (lookups.minutesByElement.get(pick.element) ?? 0) > 0
+
+const canStillCount = (
+  pick: EntryEventPick,
+  progress: FixtureProgress,
+  lookups: SquadLookups,
+): boolean => hasPlayed(pick, lookups) || remainingFixturesFor(pick, progress, lookups) > 0
+
+const byPosition = (picks: EntryEventPick[]): EntryEventPick[] =>
+  [...picks].sort((first, second) => first.position - second.position)
+
+const countFormation = (starters: EntryEventPick[], lookups: SquadLookups): FormationCounts => {
+  const counts: FormationCounts = new Map()
+  for (const starter of starters) {
+    const elementType = lookups.typeByElement.get(starter.element)
+    if (elementType !== undefined) counts.set(elementType, (counts.get(elementType) ?? 0) + 1)
+  }
+  return counts
+}
+
+const isGoalkeeper = (elementType: number | undefined): boolean =>
+  elementType === GOALKEEPER_ELEMENT_TYPE
+
+const keepsFormation = (
+  counts: FormationCounts,
+  outgoingType: number | undefined,
+  incomingType: number | undefined,
+): boolean => {
+  if (isGoalkeeper(outgoingType) !== isGoalkeeper(incomingType)) return false
+  if (outgoingType === incomingType) return true
+  if (outgoingType === undefined || incomingType === undefined) return false
+
+  const outgoingLimit = FORMATION_LIMITS[outgoingType]
+  const incomingLimit = FORMATION_LIMITS[incomingType]
+  if (!outgoingLimit || !incomingLimit) return false
+
+  return (
+    (counts.get(outgoingType) ?? 0) - 1 >= outgoingLimit.min &&
+    (counts.get(incomingType) ?? 0) + 1 <= incomingLimit.max
+  )
+}
+
+const swapInFormation = (
+  counts: FormationCounts,
+  outgoingType: number | undefined,
+  incomingType: number | undefined,
+): void => {
+  if (outgoingType !== undefined) counts.set(outgoingType, (counts.get(outgoingType) ?? 0) - 1)
+  if (incomingType !== undefined) counts.set(incomingType, (counts.get(incomingType) ?? 0) + 1)
+}
+
+export const resolveLineup = (
   picks: EntryEventPick[],
   progress: FixtureProgress,
   lookups: SquadLookups,
 ): ResolvedStarter[] => {
-  const starters = picks
-    .filter((pick) => pick.position <= LAST_STARTER_POSITION)
-    .sort((first, second) => first.position - second.position)
-  const bench = picks
-    .filter((pick) => pick.position > LAST_STARTER_POSITION)
-    .sort((first, second) => first.position - second.position)
-  const benchOutfield = bench.filter(
-    (pick) => lookups.typeByElement.get(pick.element) !== GOALKEEPER_ELEMENT_TYPE,
-  )
-  const benchGoalkeeper = bench.find(
-    (pick) => lookups.typeByElement.get(pick.element) === GOALKEEPER_ELEMENT_TYPE,
-  )
+  const starters = byPosition(picks.filter((pick) => pick.position <= LAST_STARTER_POSITION))
+  const bench = byPosition(picks.filter((pick) => pick.position > LAST_STARTER_POSITION))
+  const typeOf = (pick: EntryEventPick): number | undefined =>
+    lookups.typeByElement.get(pick.element)
 
+  const formation = countFormation(starters, lookups)
+  const usedSubstitutes = new Set<number>()
   const resolved: ResolvedStarter[] = []
-  let nextOutfieldSubIndex = 0
-  let goalkeeperSubUsed = false
 
   for (const starter of starters) {
-    const teamId = lookups.teamByElement.get(starter.element)
-    if (!teamId || !progress.teamsWithFixtures.has(teamId)) continue
-
-    const remainingFixtures = progress.unfinishedByTeam.get(teamId) ?? 0
-    if (remainingFixtures > 0) {
+    const remainingFixtures = remainingFixturesFor(starter, progress, lookups)
+    if (remainingFixtures > 0 || hasPlayed(starter, lookups)) {
       resolved.push({ starter, remainingFixtures, substitute: null })
       continue
     }
 
-    if ((lookups.minutesByElement.get(starter.element) ?? 0) > 0) {
-      resolved.push({ starter, remainingFixtures: 0, substitute: null })
-      continue
+    const substitute =
+      bench.find(
+        (candidate) =>
+          !usedSubstitutes.has(candidate.element) &&
+          canStillCount(candidate, progress, lookups) &&
+          keepsFormation(formation, typeOf(starter), typeOf(candidate)),
+      ) ?? null
+
+    if (substitute) {
+      usedSubstitutes.add(substitute.element)
+      swapInFormation(formation, typeOf(starter), typeOf(substitute))
     }
 
-    if (lookups.typeByElement.get(starter.element) === GOALKEEPER_ELEMENT_TYPE) {
-      const substitute = goalkeeperSubUsed ? null : (benchGoalkeeper ?? null)
-      if (substitute) goalkeeperSubUsed = true
-      resolved.push({ starter, remainingFixtures: 0, substitute })
-      continue
-    }
-
-    const substitute = benchOutfield[nextOutfieldSubIndex] ?? null
-    nextOutfieldSubIndex++
     resolved.push({ starter, remainingFixtures: 0, substitute })
   }
 
@@ -98,7 +139,7 @@ export const scoringPicks = (
   progress: FixtureProgress,
   lookups: SquadLookups,
 ): EntryEventPick[] =>
-  resolveStarters(picks, progress, lookups).flatMap((resolved) =>
+  resolveLineup(picks, progress, lookups).flatMap((resolved) =>
     resolved.substitute ? [resolved.starter, resolved.substitute] : [resolved.starter],
   )
 
@@ -107,7 +148,7 @@ export const countSquadToPlay = (
   progress: FixtureProgress,
   lookups: SquadLookups,
 ): number =>
-  resolveStarters(picks, progress, lookups).reduce((toPlay, resolved) => {
+  resolveLineup(picks, progress, lookups).reduce((toPlay, resolved) => {
     if (resolved.remainingFixtures > 0) return toPlay + resolved.remainingFixtures
     if (!resolved.substitute) return toPlay
     return toPlay + remainingFixturesFor(resolved.substitute, progress, lookups)

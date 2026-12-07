@@ -252,7 +252,7 @@ describe("officialXiReturns", () => {
         element: 3,
         position: 13,
         team: 8,
-        elementType: FORWARD,
+        elementType: MIDFIELDER,
         appearances: [{ fixtureId: 11, minutes: 90 }],
         goals: 2,
       },

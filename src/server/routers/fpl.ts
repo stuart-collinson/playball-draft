@@ -7,6 +7,7 @@ import { liveProcedures } from "@pbd/server/routers/fpl/live"
 import { marketStatsProcedures } from "@pbd/server/routers/fpl/marketStats"
 import { seasonStatsProcedures } from "@pbd/server/routers/fpl/seasonStats"
 import { statsProcedures } from "@pbd/server/routers/fpl/stats"
+import { summaryProcedures } from "@pbd/server/routers/fpl/summary"
 import { createTRPCRouter } from "@pbd/server/trpc"
 
 export const fplRouter = createTRPCRouter({
@@ -19,4 +20,5 @@ export const fplRouter = createTRPCRouter({
   ...seasonStatsProcedures,
   ...marketStatsProcedures,
   ...awardsProcedures,
+  ...summaryProcedures,
 })

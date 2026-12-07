@@ -1,87 +1,21 @@
-import { FPL_ENDPOINTS, FPL_IDLE_PROCESSING_STATUS } from "@pbd/lib/constants/Fpl"
-import {
-  buildGameweekReturnsLookups,
-  liveElementEntries,
-  liveFixtures,
-  officialXiReturns,
-  sumSquadLiveReturns,
-} from "@pbd/lib/fpl/gameweek/gameweekReturns"
+import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
+import { officialXiReturns, sumSquadLiveReturns } from "@pbd/lib/fpl/gameweek/gameweekReturns"
 import { sumSquadLivePoints } from "@pbd/lib/fpl/gameweek/livePoints"
-import type { LivePointsLookups } from "@pbd/lib/fpl/gameweek/livePoints"
-import { buildFixtureProgress, countSquadToPlay } from "@pbd/lib/fpl/gameweek/toPlay"
-import type { FixtureProgress } from "@pbd/lib/fpl/gameweek/toPlay"
-import { fetchBootstrapStatic, finishedEventIds } from "@pbd/server/fpl/bootstrap"
+import { countSquadToPlay } from "@pbd/lib/fpl/gameweek/toPlay"
 import { SERVER_TTL, fetchFpl, fetchFplSafe } from "@pbd/server/fpl/client"
-import { fetchLeagueDetails } from "@pbd/server/fpl/leagueData"
+import { fetchLiveSquads } from "@pbd/server/fpl/liveSquads"
 import { leagueIdsInput } from "@pbd/server/routers/fpl/inputs"
 import { publicProcedure } from "@pbd/server/trpc"
 import type {
   ElementSummaryResponse,
-  EntryEventPick,
-  EntryEventPicksResponse,
   EventLiveResponse,
-  FplGame,
   GameweekReturns,
-  GameweekReturnsLookups,
 } from "@pbd/types/fpl.types"
+import type { LiveSquad, LiveSquads } from "@pbd/types/liveSquads.types"
 import type { TRPCRouterRecord } from "@trpc/server"
 import { z } from "zod"
 
-type LiveSquad = {
-  entryApiId: number
-  picks: EntryEventPick[]
-}
-
-type LiveSquads = {
-  lookups: LivePointsLookups & GameweekReturnsLookups
-  progress: FixtureProgress
-  isGameweekSettled: boolean
-  squads: LiveSquad[]
-}
-
 const MAX_ELEMENT_SUMMARY_BATCH = 200
-
-const fetchLiveSquads = async (leagueIds: number[]): Promise<LiveSquads | null> => {
-  const game = await fetchFpl<FplGame>(FPL_ENDPOINTS.game(), SERVER_TTL.GAME)
-  const currentEvent = game.current_event
-  if (!currentEvent) return null
-
-  const [allDetails, bootstrap, liveData] = await Promise.all([
-    Promise.all(leagueIds.map(fetchLeagueDetails)),
-    fetchBootstrapStatic(),
-    fetchFplSafe<EventLiveResponse>(FPL_ENDPOINTS.eventLive(currentEvent), SERVER_TTL.EVENT_LIVE),
-  ])
-
-  const lookups: LiveSquads["lookups"] = {
-    ...buildGameweekReturnsLookups(bootstrap.elements, liveData),
-    pointsByElement: new Map(
-      liveElementEntries(liveData).map(([id, element]) => [id, element.stats.total_points]),
-    ),
-  }
-  const progress = buildFixtureProgress(liveFixtures(liveData))
-
-  const entries = allDetails.flatMap((details) => details.league_entries)
-  const picksResults = await Promise.all(
-    entries.map((entry) =>
-      fetchFplSafe<EntryEventPicksResponse>(
-        FPL_ENDPOINTS.entryEventPicks(entry.entry_id, currentEvent),
-        SERVER_TTL.PICKS_LIVE,
-      ),
-    ),
-  )
-
-  return {
-    lookups,
-    progress,
-    isGameweekSettled:
-      finishedEventIds(bootstrap).includes(currentEvent) &&
-      game.processing_status === FPL_IDLE_PROCESSING_STATUS,
-    squads: entries.map((entry, index) => ({
-      entryApiId: entry.id,
-      picks: picksResults[index]?.picks ?? [],
-    })),
-  }
-}
 
 const scoreSquads = async <T>(
   leagueIds: number[],
