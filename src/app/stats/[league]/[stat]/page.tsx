@@ -4,7 +4,7 @@ import { StatHelp } from "@pbd/components/Stats/StatHelp"
 import { StatView } from "@pbd/components/Stats/StatView"
 import { StatViewSkeleton } from "@pbd/components/Stats/StatViewSkeleton"
 import { LEAGUE_SLUGS, LEAGUE_SLUG_TO_ID } from "@pbd/lib/constants/Fpl"
-import { EXTRA_BACK_HREF } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
 import { IS_VALID_STAT_SLUG, STAT_LABELS, STAT_NEEDS_DATABASE } from "@pbd/lib/constants/Stats"
 import { IS_VALID_LEAGUE_SCOPE, getLeagueIds, getLeagueLabel } from "@pbd/lib/leagues"
 import { isDatabaseConfigured } from "@pbd/server/db"
@@ -53,7 +53,7 @@ const StatPage = async ({ params }: PageProps): Promise<JSX.Element> => {
 
   return (
     <HydrateClient>
-      <PageTitle title={STAT_LABELS[stat]} backHref={EXTRA_BACK_HREF} />
+      <PageTitle title={STAT_LABELS[stat]} backHref={EXTRA_HREF} />
       <StatHelp stat={stat} />
       <DataErrorBoundary
         title="Stat Unavailable"

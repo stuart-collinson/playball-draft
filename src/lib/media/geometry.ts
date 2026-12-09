@@ -1,4 +1,4 @@
-export type SquareCrop = {
+type SquareCrop = {
   sourceX: number
   sourceY: number
   sourceSize: number

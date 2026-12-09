@@ -4,7 +4,7 @@ export type OwnershipRecord = { element: number; entryId: number; event: number 
 
 export type PickupKind = "w" | "f"
 
-export type OwnedPoints = { points: number; gwsOwned: number }
+type OwnedPoints = { points: number; gwsOwned: number }
 
 const ACCEPTED_RESULT = "a"
 

@@ -34,7 +34,6 @@ const POINTS_BY_EVENT: Record<number, number[]> = {
 
 const seasonScores = (): SeasonScores => ({
   finishedEvents: [3, 4],
-  stopEvent: 38,
   entries: ENTRY_API_IDS.map((entryApiId, index) => ({
     entryApiId,
     entryId: entryApiId,

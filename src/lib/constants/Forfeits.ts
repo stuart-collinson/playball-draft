@@ -21,14 +21,14 @@ type WildcardSubTypeSlug =
   | "sea-swim"
   | "goal-celebration"
 
-export type ForfeitType = {
+type ForfeitType = {
   slug: ForfeitTypeSlug
   label: string
   category: ForfeitCategory
   defaultTitle: string
 }
 
-export type WildcardSubType = {
+type WildcardSubType = {
   slug: WildcardSubTypeSlug
   label: string
   defaultTitle: string

@@ -97,7 +97,6 @@ const verdictsWith = (
   eventsMissingPicks,
   season: {
     finishedEvents: [],
-    stopEvent: 38,
     entries: [
       seasonEntry(STU_API_ID, "Stuart Collinson"),
       seasonEntry(RORY_API_ID, "Rory Sproule"),

@@ -71,9 +71,9 @@ export const GOALKEEPER_ELEMENT_TYPE = 1
 
 export const DEFENDER_ELEMENT_TYPE = 2
 
-export const MIDFIELDER_ELEMENT_TYPE = 3
+const MIDFIELDER_ELEMENT_TYPE = 3
 
-export const FORWARD_ELEMENT_TYPE = 4
+const FORWARD_ELEMENT_TYPE = 4
 
 export const FORMATION_LIMITS: Record<number, { min: number; max: number }> = {
   [GOALKEEPER_ELEMENT_TYPE]: { min: 1, max: 1 },

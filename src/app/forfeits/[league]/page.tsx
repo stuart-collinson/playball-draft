@@ -4,7 +4,7 @@ import { ForfeitsGrid } from "@pbd/components/Forfeits/ForfeitsGrid"
 import { ForfeitsGridSkeleton } from "@pbd/components/Forfeits/ForfeitsGridSkeleton"
 import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
 import { UnlockCard } from "@pbd/components/UnlockCard/UnlockCard"
-import { EXTRA_BACK_HREF } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
 import { buildForfeitsListInput, readForfeitFilters } from "@pbd/lib/forfeits/filters"
 import { IS_VALID_LEAGUE_SCOPE, getLeagueLabel } from "@pbd/lib/leagues"
 import { hasGateAccess, isForfeitsConfigured } from "@pbd/server/forfeits/gate"
@@ -38,7 +38,7 @@ const ForfeitsPage = async ({ params, searchParams }: PageProps): Promise<JSX.El
   if (!hasGateAccess("view", requestHeaders))
     return (
       <>
-        <PageTitle title={PAGE_TITLE} backHref={EXTRA_BACK_HREF} showLeagueFilter={false} />
+        <PageTitle title={PAGE_TITLE} backHref={EXTRA_HREF} showLeagueFilter={false} />
         <UnlockCard audience="view" />
       </>
     )
@@ -56,7 +56,7 @@ const ForfeitsPage = async ({ params, searchParams }: PageProps): Promise<JSX.El
 
   return (
     <HydrateClient>
-      <PageTitle title={PAGE_TITLE} backHref={EXTRA_BACK_HREF} showLeagueFilter={false} />
+      <PageTitle title={PAGE_TITLE} backHref={EXTRA_HREF} showLeagueFilter={false} />
       <div className="flex flex-col gap-4">
         <ForfeitsFilterBar scope={league} leagueSelectable />
         <DataErrorBoundary

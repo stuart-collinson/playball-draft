@@ -24,14 +24,10 @@ export type SeasonEntry = {
 
 export type SeasonScores = {
   finishedEvents: number[]
-  stopEvent: number
   entries: SeasonEntry[]
 }
 
-export type SeasonEntryMeta = Pick<
-  SeasonEntry,
-  "entryApiId" | "leagueId" | "managerName" | "teamName"
->
+type SeasonEntryMeta = Pick<SeasonEntry, "entryApiId" | "leagueId" | "managerName" | "teamName">
 
 export const buildMetaLookup = (
   entries: SeasonEntry[],
@@ -62,8 +58,6 @@ type SeasonScoresWithLeagues = {
   leagueDetails: LeagueDetailsResponse[]
 }
 
-const FULL_SEASON_STOP_EVENT = 38
-
 export const fetchSeasonScoresWithLeagues = async (
   leagueIds: number[],
 ): Promise<SeasonScoresWithLeagues> => {
@@ -74,11 +68,6 @@ export const fetchSeasonScoresWithLeagues = async (
 
   const finishedEvents = finishedEventIds(bootstrap)
   const finishedSet = new Set(finishedEvents)
-
-  const stopEvent = allDetails.reduce(
-    (max, details) => Math.max(max, details.league.stop_event),
-    FULL_SEASON_STOP_EVENT,
-  )
 
   const entriesWithLeague = allDetails.flatMap((details, index) =>
     details.league_entries.map((entry) => ({
@@ -115,7 +104,7 @@ export const fetchSeasonScoresWithLeagues = async (
       })),
   }))
 
-  return { season: { finishedEvents, stopEvent, entries }, leagueDetails: allDetails }
+  return { season: { finishedEvents, entries }, leagueDetails: allDetails }
 }
 
 export const fetchSeasonScores = async (leagueIds: number[]): Promise<SeasonScores> =>

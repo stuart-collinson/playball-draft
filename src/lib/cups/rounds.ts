@@ -5,7 +5,7 @@ const SINGLE_LEG = 1
 
 const TWO_LEGS = 2
 
-export const cupRoundIndex = (round: CupRound): number => CUP_ROUNDS.indexOf(round)
+const cupRoundIndex = (round: CupRound): number => CUP_ROUNDS.indexOf(round)
 
 export const previousCupRound = (round: CupRound): CupRound | null =>
   CUP_ROUNDS[cupRoundIndex(round) - 1] ?? null

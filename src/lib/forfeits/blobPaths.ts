@@ -6,7 +6,7 @@ type ForfeitBlobPathsInput = {
   mediaExtension: string
 }
 
-export type ForfeitBlobPaths = {
+type ForfeitBlobPaths = {
   mediaPath: string
   thumbPath: string
 }

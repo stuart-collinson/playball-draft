@@ -10,7 +10,7 @@ import type {
   SurvivalStreaks,
 } from "@pbd/types/survival.types"
 
-export type RankedSurvivalStreak = SurvivalStreak & { rank: number }
+type RankedSurvivalStreak = SurvivalStreak & { rank: number }
 
 type SeasonEvent = Pick<FplEvent, "id" | "deadline_time">
 

@@ -15,7 +15,7 @@ export type RecordKey =
 
 type RecordHolder = { entryApiId: number; event: number; points: number }
 
-export type LeagueRecordEntry = {
+type LeagueRecordEntry = {
   key: RecordKey
   leagueId: number
   value: number

@@ -1,8 +1,12 @@
-import { CUP_ENTRANT_COUNT } from "@pbd/lib/constants/Cups"
+import { CUP_ROUND_TIE_COUNTS } from "@pbd/lib/constants/Cups"
 import { PARTICIPANTS } from "@pbd/lib/constants/Participants"
 import { createDrawSeed, cupEntrants, seededCoinFlip, shuffleWithSeed } from "@pbd/lib/cups/draw"
 import { personSlug } from "@pbd/lib/people"
 import { describe, expect, it } from "vitest"
+
+const SIDES_PER_TIE = 2
+
+const CUP_ENTRANT_COUNT = CUP_ROUND_TIE_COUNTS.round_of_16 * SIDES_PER_TIE
 
 const SEED = "a".repeat(64)
 

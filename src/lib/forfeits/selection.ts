@@ -3,7 +3,7 @@ import { FORFEIT_TYPES, WILDCARD_SUB_TYPES } from "@pbd/lib/constants/Forfeits"
 import type { ForfeitCategory, ForfeitTypeSlug } from "@pbd/lib/constants/Forfeits"
 import { isWeeklyGameweek } from "@pbd/lib/gameweeks"
 
-export type ForfeitSelection = {
+type ForfeitSelection = {
   type: ForfeitTypeSlug
   subType: string | null
 }

@@ -1,6 +1,6 @@
-export type Uint32Source = () => number
+type Uint32Source = () => number
 
-export type SpinOutcome = {
+type SpinOutcome = {
   winnerIndex: number
   targetRotation: number
 }

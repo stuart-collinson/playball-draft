@@ -81,21 +81,13 @@ export const prefetchStatQuery = (stat: StatSlug, leagueIds: number[]): Promise<
           ),
         ),
       )
-    case "roundRobin":
-      return queryClient.prefetchQuery(api.fpl.roundRobinTable.queryOptions({ leagueIds }))
-    case "distribution":
-      return queryClient.prefetchQuery(api.fpl.scoreDistributionTable.queryOptions({ leagueIds }))
+    case "thresholds":
+      return queryClient.prefetchQuery(api.fpl.scoreThresholds.queryOptions({ leagueIds }))
     case "bench":
       return queryClient.prefetchQuery(api.fpl.benchTable.queryOptions({ leagueIds }))
     case "squadReturns":
     case "overPerformance":
       return queryClient.prefetchQuery(api.fpl.squadReturns.queryOptions({ leagueIds }))
-    case "form":
-      return queryClient.prefetchQuery(api.fpl.formTable.queryOptions({ leagueIds }))
-    case "streaks":
-      return queryClient.prefetchQuery(api.fpl.streaksTable.queryOptions({ leagueIds }))
-    case "pace":
-      return queryClient.prefetchQuery(api.fpl.paceTable.queryOptions({ leagueIds }))
     case "rivalry":
       return queryClient.prefetchQuery(api.fpl.rivalryGrid.queryOptions({ leagueIds }))
     case "gotAway":

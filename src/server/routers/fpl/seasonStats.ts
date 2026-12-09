@@ -1,38 +1,20 @@
 import { computeBenchWaste } from "@pbd/lib/fpl/stats/benchWaste"
-import { computeFormTable } from "@pbd/lib/fpl/stats/form"
-import { computePaceRows } from "@pbd/lib/fpl/stats/pace"
-import {
-  computePairwiseGrids,
-  computeRivalExtremes,
-  computeRoundRobinTable,
-} from "@pbd/lib/fpl/stats/roundRobin"
-import { computeScoreDistribution } from "@pbd/lib/fpl/stats/scoreDistribution"
+import { computePairwiseGrids, computeRivalExtremes } from "@pbd/lib/fpl/stats/rivalryGrid"
+import { countScoreThresholds } from "@pbd/lib/fpl/stats/scoreThresholds"
 import { sumSquadReturns } from "@pbd/lib/fpl/stats/squadReturns"
-import { computeStreaks } from "@pbd/lib/fpl/stats/streaks"
 import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
 import { leagueIdsInput } from "@pbd/server/routers/fpl/inputs"
 import { publicProcedure } from "@pbd/server/trpc"
 import type { TRPCRouterRecord } from "@trpc/server"
 
-const FORM_WINDOW = 6
-
 export const seasonStatsProcedures = {
-  roundRobinTable: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
-    const season = await fetchSeasonScores(input.leagueIds)
-    const meta = buildMetaLookup(season.entries)
-    return computeRoundRobinTable(season.entries).map((row) => ({
-      ...meta(row.entryApiId),
-      ...row,
-    }))
-  }),
-
-  scoreDistributionTable: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
+  scoreThresholds: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
     const season = await fetchSeasonScores(input.leagueIds)
     const meta = buildMetaLookup(season.entries)
     return season.entries.map((entry) => ({
       ...meta(entry.entryApiId),
-      ...computeScoreDistribution(entry.rows.map((row) => row.points)),
+      ...countScoreThresholds(entry.rows.map((row) => row.points)),
     }))
   }),
 
@@ -57,33 +39,6 @@ export const seasonStatsProcedures = {
     return season.entries.map((entry) => ({
       ...meta(entry.entryApiId),
       ...sumSquadReturns(weeksByEntry.get(entry.entryApiId) ?? []),
-    }))
-  }),
-
-  formTable: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
-    const season = await fetchSeasonScores(input.leagueIds)
-    const meta = buildMetaLookup(season.entries)
-    return computeFormTable(season.entries, FORM_WINDOW).map((row) => ({
-      ...meta(row.entryApiId),
-      ...row,
-    }))
-  }),
-
-  streaksTable: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
-    const season = await fetchSeasonScores(input.leagueIds)
-    const meta = buildMetaLookup(season.entries)
-    return computeStreaks(season.entries).map((row) => ({
-      ...meta(row.entryApiId),
-      ...row,
-    }))
-  }),
-
-  paceTable: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
-    const season = await fetchSeasonScores(input.leagueIds)
-    const meta = buildMetaLookup(season.entries)
-    return computePaceRows(season.entries, season.stopEvent).map((row) => ({
-      ...meta(row.entryApiId),
-      ...row,
     }))
   }),
 

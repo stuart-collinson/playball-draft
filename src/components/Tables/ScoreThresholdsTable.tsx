@@ -2,33 +2,38 @@
 
 import { ManagerStatList } from "@pbd/components/Tables/ManagerStatList"
 import type { ManagerStatRow } from "@pbd/components/Tables/ManagerStatList"
-import { useFormTable } from "@pbd/hooks/fpl/useFormTable"
+import { useScoreThresholds } from "@pbd/hooks/fpl/useScoreThresholds"
 import type { JSX } from "react"
 
 type Props = {
   leagueIds: number[]
 }
 
-export const FormTable = ({ leagueIds }: Props): JSX.Element => {
-  const { data } = useFormTable({ leagueIds })
+export const ScoreThresholdsTable = ({ leagueIds }: Props): JSX.Element => {
+  const { data } = useScoreThresholds({ leagueIds })
 
   const rows: ManagerStatRow[] = [...data]
-    .sort((a, b) => b.formPoints - a.formPoints)
+    .sort(
+      (first, second) =>
+        second.over60 - first.over60 ||
+        second.over70 - first.over70 ||
+        second.over50 - first.over50,
+    )
     .map((row, index) => ({
       rank: index + 1,
       entryApiId: row.entryApiId,
       leagueId: row.leagueId,
       managerName: row.managerName,
       teamName: row.teamName,
-      primary: { value: `${row.formPoints}`, label: `Last ${row.played}` },
-      detail: `W ${row.wins} · D ${row.draws} · L ${row.losses} · Average ${row.formAvg}`,
+      primary: { value: `${row.over60}`, label: "60+ GWs" },
+      detail: `50+ ${row.over50} · 70+ ${row.over70}`,
     }))
 
   return (
     <ManagerStatList
       rows={rows}
       emptyTitle="No Gameweek Data Yet"
-      emptyMessage="Form appears once the first gameweek is complete."
+      emptyMessage="This fills in once the first gameweek is complete."
     />
   )
 }

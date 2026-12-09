@@ -4,7 +4,7 @@ import { CupSelectorSkeleton } from "@pbd/components/Cup/Selector/CupSelectorSke
 import { DataErrorBoundary } from "@pbd/components/DataErrorBoundary/DataErrorBoundary"
 import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
 import { CUPS_ERROR_MESSAGE, CUPS_ERROR_TITLE } from "@pbd/lib/constants/Cups"
-import { EXTRA_BACK_HREF, cupHref } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF, cupHref } from "@pbd/lib/constants/Pages"
 import { isDatabaseConfigured } from "@pbd/server/db"
 import { HydrateClient, api, getQueryClient } from "@pbd/trpc/server"
 import type { Metadata } from "next"
@@ -34,7 +34,7 @@ const CupsPage = async (): Promise<JSX.Element> => {
     <HydrateClient>
       <PageTitle
         title={PAGE_TITLE}
-        backHref={EXTRA_BACK_HREF}
+        backHref={EXTRA_HREF}
         showLeagueFilter={false}
         action={
           <Suspense fallback={null}>

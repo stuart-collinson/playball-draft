@@ -16,13 +16,9 @@ const CHART_KINDS = new Set<StatViewSpec["kind"]>(["positionHistory", "pointsRac
 
 const PARTICIPANT_ROW_KINDS = new Set<StatViewSpec["kind"]>([
   "counts",
-  "roundRobin",
-  "distribution",
+  "thresholds",
   "bench",
   "squadReturns",
-  "form",
-  "streaks",
-  "pace",
   "rivalry",
   "survival",
   "overPerformance",
