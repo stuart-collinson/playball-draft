@@ -22,11 +22,14 @@ type StepButtonProps = {
 
 const StepButton = ({ target, label, icon: Icon, onSelect }: StepButtonProps): JSX.Element => (
   <Button
-    variant="outline"
+    variant="ghost"
     size="icon"
     aria-label={target ? `${label}: ${target.label}` : label}
     disabled={!target}
-    className={cn(!target && "invisible")}
+    className={cn(
+      "rounded-full border border-foreground/10 bg-background/40 backdrop-blur-sm",
+      !target && "invisible",
+    )}
     onClick={() => target && onSelect(target.key)}
   >
     <Icon className="size-5" />
@@ -45,8 +48,10 @@ export const MonthStepper = ({ months, month, playingEvent, onSelect }: Props): 
         onSelect={onSelect}
       />
       <div className="flex min-w-0 flex-col items-center" aria-live="polite">
-        <span className="text-lg font-bold text-foreground">{month.label}</span>
-        <span className="text-xs tabular-nums text-muted-foreground">
+        <span className="text-lg font-black uppercase tracking-[0.18em] text-foreground">
+          {month.label}
+        </span>
+        <span className="text-[10px] font-bold uppercase tabular-nums tracking-[0.2em] text-muted-foreground">
           {gameweekRangeLabel(month)}
           {playingEvent !== null && ` · GW${playingEvent} live`}
         </span>

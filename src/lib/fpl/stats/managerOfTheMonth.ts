@@ -5,6 +5,8 @@ import type {
   ManagerMonthPoints,
   ManagerOfTheMonth,
   MonthStanding,
+  MonthWinners,
+  PodiumStep,
 } from "@pbd/types/managerOfTheMonth.types"
 import type { SeasonEntryMeta } from "@pbd/types/seasonScores.types"
 
@@ -16,6 +18,7 @@ type ManagerOfTheMonthInput = {
   currentEvent: number | null
   playingEvent: number | null
   unscoredEvent: number | null
+  lastSettledEvent: number | null
   gameweeks: DatedGameweek[]
   entries: SeasonEntryRows[]
   currentGameweekPoints: Record<number, number>
@@ -139,6 +142,7 @@ export const buildManagerOfTheMonth = ({
   currentEvent,
   playingEvent,
   unscoredEvent,
+  lastSettledEvent,
   gameweeks,
   entries,
   currentGameweekPoints,
@@ -149,6 +153,7 @@ export const buildManagerOfTheMonth = ({
     currentEvent,
     playingEvent,
     unscoredEvent,
+    lastSettledEvent,
     months,
     managers: entries.map(({ entryApiId, leagueId, managerName, teamName, rows }) => ({
       entryApiId,
@@ -189,4 +194,48 @@ export const rankMonth = (managers: ManagerMonthPoints[], monthKey: string): Mon
   const rankOf = sharedRankOf(scored, (standing) => standing.points)
 
   return scored.map((standing) => ({ ...standing, rank: rankOf(standing) }))
+}
+
+const PODIUM_STEPS = 3
+
+const MONTH_ABBREVIATION_LENGTH = 3
+
+const NAMED_IN_FULL = 3
+
+export const podiumOf = (standings: MonthStanding[]): PodiumStep[] =>
+  [...new Set(standings.map((standing) => standing.rank))].slice(0, PODIUM_STEPS).map((rank) => {
+    const managers = standings.filter((standing) => standing.rank === rank)
+    return { rank, points: managers[0]?.points ?? 0, managers }
+  })
+
+export const isMonthCrowned = (month: GameweekMonth, lastSettledEvent: number | null): boolean =>
+  lastSettledEvent !== null && month.events.every((event) => event <= lastSettledEvent)
+
+export const leadOverNextStep = (podium: PodiumStep[]): number | null => {
+  const [leaders, chasers] = podium
+  return leaders && chasers ? leaders.points - chasers.points : null
+}
+
+export const rollOfHonour = (
+  months: GameweekMonth[],
+  managers: ManagerMonthPoints[],
+  lastSettledEvent: number | null,
+): MonthWinners[] =>
+  months
+    .filter((month) => isMonthCrowned(month, lastSettledEvent))
+    .flatMap((month) => {
+      const [leaders] = podiumOf(rankMonth(managers, month.key))
+      return leaders && leaders.points > 0
+        ? [{ month, points: leaders.points, winners: leaders.managers }]
+        : []
+    })
+
+export const monthAbbreviation = (month: GameweekMonth): string =>
+  month.label.slice(0, MONTH_ABBREVIATION_LENGTH)
+
+export const jointNamesLabel = (names: string[]): string => {
+  if (names.length <= 1) return names.join("")
+  if (names.length > NAMED_IN_FULL)
+    return `${names.slice(0, NAMED_IN_FULL - 1).join(", ")} & ${names.length - NAMED_IN_FULL + 1} more`
+  return `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`
 }

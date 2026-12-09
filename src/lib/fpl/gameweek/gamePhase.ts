@@ -51,11 +51,11 @@ export const firstOpenEventId = (events: FplEvent[], now: Date): number | null =
   return open[0]?.id ?? null
 }
 
+export const isGameweekSettled = (game: FplGame): boolean =>
+  game.current_event_finished && game.processing_status === FPL_IDLE_PROCESSING_STATUS
+
 export const isGameweekActive = (game: FplGame, fixtures: EventLiveFixture[]): boolean => {
   if (game.current_event === null) return false
 
-  const isSettled =
-    game.current_event_finished && game.processing_status === FPL_IDLE_PROCESSING_STATUS
-
-  return !isSettled && fixtures.some((fixture) => fixture.started)
+  return !isGameweekSettled(game) && fixtures.some((fixture) => fixture.started)
 }

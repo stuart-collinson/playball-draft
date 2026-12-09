@@ -319,12 +319,45 @@ describe("fetchManagerOfTheMonth", () => {
     expect(pointsFor(snapshot, 2)).toBe(133)
   })
 
+  it("counts the current gameweek as settled once FPL has finished it and it was scored", async () => {
+    fetchFpl.mockResolvedValue(game(15, true))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52, 2: 9 } }))
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot.lastSettledEvent).toBe(15)
+  })
+
+  it("counts only the gameweek before as settled while the current one is still being played", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52, 2: 9 } }))
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot.lastSettledEvent).toBe(14)
+  })
+
+  it("does not count a finished gameweek as settled when its points could not be scored", async () => {
+    fetchFpl.mockResolvedValue(game(15, true))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 0, 2: 0 }, fixtures: "not loaded" }),
+    )
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot.lastSettledEvent).toBe(14)
+  })
+
   it("skips the live squads entirely before the season has a current gameweek", async () => {
     fetchFpl.mockResolvedValue(game(null, false))
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
     expect(fetchEventSquads).not.toHaveBeenCalled()
-    expect(snapshot).toMatchObject({ currentEvent: null, playingEvent: null })
+    expect(snapshot).toMatchObject({
+      currentEvent: null,
+      playingEvent: null,
+      lastSettledEvent: null,
+    })
   })
 })

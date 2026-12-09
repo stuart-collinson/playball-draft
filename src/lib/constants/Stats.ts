@@ -252,6 +252,7 @@ export const STAT_HELP: Partial<Record<StatSlug, string[]>> = {
   "manager-of-the-month": [
     "This adds up the FPL points each manager scored in the gameweeks that belong to a month. A gameweek belongs to the month its deadline falls in, the same way FPL runs its own monthly prizes, so a gameweek with a deadline on 31 October counts for October even if most of its matches are played in November.",
     "While a gameweek is being played, its live points are included and the table moves as the matches go on. Managers level on points share the position.",
+    "Whoever is top is shown as leading until every gameweek in the month has settled, and then they're crowned Manager of the Month and join the roll of honour. Swipe the spotlight or use the arrows to move between months.",
   ],
   "gw-wins": [
     "One manager wins each gameweek in each league by posting the highest score. If two managers tie, the one whose starters scored more goals takes it, and if that is level too the one higher in the league table does.",

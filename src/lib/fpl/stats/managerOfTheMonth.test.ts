@@ -2,9 +2,15 @@ import {
   buildManagerOfTheMonth,
   gameweekRangeLabel,
   groupGameweeksByMonth,
+  isMonthCrowned,
+  jointNamesLabel,
   keepLastScoredGameweek,
+  leadOverNextStep,
+  monthAbbreviation,
+  podiumOf,
   rankMonth,
   resolveMonth,
+  rollOfHonour,
   seasonTotalsBefore,
   startedMonths,
   sumPointsByMonth,
@@ -15,6 +21,7 @@ import type {
   GameweekMonth,
   ManagerMonthPoints,
   ManagerOfTheMonth,
+  MonthStanding,
 } from "@pbd/types/managerOfTheMonth.types"
 import { describe, expect, it } from "vitest"
 
@@ -116,6 +123,7 @@ describe("buildManagerOfTheMonth", () => {
       currentEvent: 15,
       playingEvent: 15,
       unscoredEvent: null,
+      lastSettledEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [
         entry(1, [
@@ -135,6 +143,7 @@ describe("buildManagerOfTheMonth", () => {
       currentEvent: 15,
       playingEvent: null,
       unscoredEvent: null,
+      lastSettledEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [
         entry(1, [
@@ -153,6 +162,7 @@ describe("buildManagerOfTheMonth", () => {
       currentEvent: 18,
       playingEvent: null,
       unscoredEvent: null,
+      lastSettledEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [
         entry(1, [
@@ -171,6 +181,7 @@ describe("buildManagerOfTheMonth", () => {
       currentEvent: 15,
       playingEvent: 15,
       unscoredEvent: null,
+      lastSettledEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [entry(2, [{ event: 13, points: 50 }])],
       currentGameweekPoints: { 1: 25 },
@@ -184,6 +195,7 @@ describe("buildManagerOfTheMonth", () => {
       currentEvent: null,
       playingEvent: null,
       unscoredEvent: null,
+      lastSettledEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [entry(1, [])],
       currentGameweekPoints: {},
@@ -318,6 +330,7 @@ describe("keepLastScoredGameweek", () => {
     currentEvent,
     playingEvent: unscoredEvent === null ? currentEvent : null,
     unscoredEvent,
+    lastSettledEvent: null,
     months: [],
     managers: [],
   })
@@ -386,5 +399,158 @@ describe("rankMonth", () => {
       ["Cal", 1],
       ["Ben", 3],
     ])
+  })
+})
+
+const standingOf = (managerName: string, rank: number, points: number): MonthStanding => ({
+  entryApiId: points * 100 + managerName.length,
+  leagueId: 4683,
+  managerName,
+  teamName: "",
+  rank,
+  points,
+})
+
+const monthOf = (key: string, label: string, events: number[]): GameweekMonth => ({
+  key,
+  label,
+  events,
+})
+
+describe("podiumOf", () => {
+  it("puts each of the top three positions on its own step", () => {
+    const podium = podiumOf([
+      standingOf("Jakers", 1, 120),
+      standingOf("Pete", 2, 95),
+      standingOf("Stu", 3, 90),
+      standingOf("Lou", 4, 83),
+    ])
+
+    expect(podium.map((step) => [step.rank, step.points, step.managers.length])).toEqual([
+      [1, 120, 1],
+      [2, 95, 1],
+      [3, 90, 1],
+    ])
+  })
+
+  it("shares a step between managers level on points, as the table shares their position", () => {
+    const podium = podiumOf([
+      standingOf("Jakers", 1, 120),
+      standingOf("Pete", 1, 120),
+      standingOf("Stu", 3, 90),
+      standingOf("Lou", 4, 83),
+      standingOf("Nib", 5, 81),
+    ])
+
+    expect(podium.map((step) => step.managers.map((manager) => manager.managerName))).toEqual([
+      ["Jakers", "Pete"],
+      ["Stu"],
+      ["Lou"],
+    ])
+  })
+
+  it("builds only the steps there are managers for", () => {
+    const podium = podiumOf([standingOf("Jakers", 1, 120)])
+
+    expect(podium).toHaveLength(1)
+  })
+})
+
+describe("isMonthCrowned", () => {
+  const december = monthOf("2026-12", "December", [13, 14, 15])
+
+  it("crowns a month once every gameweek in it is settled", () => {
+    expect(isMonthCrowned(december, 15)).toBe(true)
+  })
+
+  it("does not crown a month while one of its gameweeks is still to settle", () => {
+    expect(isMonthCrowned(december, 14)).toBe(false)
+  })
+
+  it("crowns nothing before any gameweek has settled", () => {
+    expect(isMonthCrowned(december, null)).toBe(false)
+  })
+})
+
+describe("leadOverNextStep", () => {
+  it("measures the leaders' lead over the next step down", () => {
+    const lead = leadOverNextStep(
+      podiumOf([standingOf("Jakers", 1, 120), standingOf("Pete", 2, 95)]),
+    )
+
+    expect(lead).toBe(25)
+  })
+
+  it("has no lead to show when nobody is below the leaders", () => {
+    const lead = leadOverNextStep(podiumOf([standingOf("Jakers", 1, 120)]))
+
+    expect(lead).toBeNull()
+  })
+})
+
+describe("rollOfHonour", () => {
+  const november = monthOf("2026-11", "November", [10, 11, 12])
+  const december = monthOf("2026-12", "December", [13, 14, 15])
+  const managerWith = (managerName: string, pointsByMonth: Record<string, number>) => ({
+    entryApiId: managerName.length,
+    leagueId: 4683,
+    managerName,
+    teamName: "",
+    pointsByMonth,
+  })
+
+  it("names the winners of every crowned month, leaving out the month still being played", () => {
+    const honours = rollOfHonour(
+      [november, december],
+      [
+        managerWith("Jakers", { "2026-11": 180, "2026-12": 120 }),
+        managerWith("Pete", { "2026-11": 210, "2026-12": 95 }),
+      ],
+      14,
+    )
+
+    expect(
+      honours.map((honour) => [
+        honour.month.key,
+        honour.points,
+        honour.winners.map((winner) => winner.managerName),
+      ]),
+    ).toEqual([["2026-11", 210, ["Pete"]]])
+  })
+
+  it("names every manager level on top as joint winners", () => {
+    const honours = rollOfHonour(
+      [november],
+      [managerWith("Jakers", { "2026-11": 200 }), managerWith("Pete", { "2026-11": 200 })],
+      12,
+    )
+
+    expect(honours[0]?.winners.map((winner) => winner.managerName)).toEqual(["Jakers", "Pete"])
+  })
+
+  it("names nobody for a month in which nobody scored", () => {
+    const honours = rollOfHonour([november], [managerWith("Jakers", {})], 12)
+
+    expect(honours).toEqual([])
+  })
+})
+
+describe("monthAbbreviation", () => {
+  it("shortens a month to its first three letters", () => {
+    expect(monthAbbreviation(monthOf("2026-09", "September", [5]))).toBe("Sep")
+  })
+})
+
+describe("jointNamesLabel", () => {
+  it("names one manager on their own", () => {
+    expect(jointNamesLabel(["Jakers"])).toBe("Jakers")
+  })
+
+  it("joins two or three managers with an ampersand", () => {
+    expect(jointNamesLabel(["Jakers", "Pete", "Stu"])).toBe("Jakers, Pete & Stu")
+  })
+
+  it("counts the rest once more than three are level", () => {
+    expect(jointNamesLabel(["Jakers", "Pete", "Stu", "Lou", "Nib"])).toBe("Jakers, Pete & 3 more")
   })
 })

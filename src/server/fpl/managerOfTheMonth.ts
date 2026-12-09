@@ -1,7 +1,7 @@
 import "server-only"
 
 import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
-import { isGameweekActive } from "@pbd/lib/fpl/gameweek/gamePhase"
+import { isGameweekActive, isGameweekSettled } from "@pbd/lib/fpl/gameweek/gamePhase"
 import { gameweekPointsFor, sumSquadLivePoints } from "@pbd/lib/fpl/gameweek/livePoints"
 import {
   buildManagerOfTheMonth,
@@ -80,6 +80,16 @@ const scoreGameweek = (squads: EventSquads, entries: SeasonEntry[]): GameweekPoi
   )
 }
 
+const lastSettledEventOf = (
+  game: FplGame,
+  currentEvent: number | null,
+  isScored: boolean,
+): number | null => {
+  if (currentEvent === null) return null
+  const lastSettled = isScored && isGameweekSettled(game) ? currentEvent : currentEvent - 1
+  return lastSettled > 0 ? lastSettled : null
+}
+
 export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<ManagerOfTheMonth> => {
   const [game, bootstrap, entries] = await Promise.all([
     fetchFpl<FplGame>(FPL_ENDPOINTS.game(), SERVER_TTL.GAME),
@@ -97,6 +107,7 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
     playingEvent:
       squads && isScored && isGameweekActive(game, squads.fixtures) ? currentEvent : null,
     unscoredEvent: isScored ? null : currentEvent,
+    lastSettledEvent: lastSettledEventOf(game, currentEvent, isScored),
     gameweeks: bootstrap.events.data,
     entries,
     currentGameweekPoints: currentGameweekPoints ?? NO_CURRENT_GAMEWEEK,
