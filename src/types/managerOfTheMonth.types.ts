@@ -12,7 +12,7 @@ export type ManagerMonthPoints = SeasonEntryMeta & {
 
 export type ManagerOfTheMonth = {
   months: GameweekMonth[]
-  finishedEvents: number[]
+  countedEvents: number[]
   managers: ManagerMonthPoints[]
 }
 

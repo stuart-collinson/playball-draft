@@ -114,7 +114,7 @@ export const managerOfTheMonthOptions = (
   trpc.fpl.managerOfTheMonth.queryOptions(input, {
     ...FRESHNESS.gameweek,
     refetchInterval: ({ state }) =>
-      state.data && trailsCurrentGameweek(state.data.finishedEvents, currentEvent)
+      state.data && trailsCurrentGameweek(state.data.countedEvents, currentEvent)
         ? MONTHLY_TOTALS_CATCH_UP_INTERVAL
         : false,
   })

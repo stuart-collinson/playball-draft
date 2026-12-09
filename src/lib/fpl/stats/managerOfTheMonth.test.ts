@@ -1,4 +1,5 @@
 import {
+  countedEventIds,
   gameweekRangeLabel,
   groupGameweeksByMonth,
   liveEventIn,
@@ -95,6 +96,44 @@ describe("groupGameweeksByMonth", () => {
   })
 })
 
+describe("countedEventIds", () => {
+  it("counts a gameweek before the current one even while FPL has not marked it finished", () => {
+    const gameweeks = [
+      { id: 16, finished: true },
+      { id: 17, finished: false },
+      { id: 18, finished: false },
+    ]
+
+    const counted = countedEventIds(gameweeks, 18)
+
+    expect(counted).toEqual([16, 17])
+  })
+
+  it("counts the current gameweek only once FPL marks it finished", () => {
+    const gameweeks = [
+      { id: 14, finished: true },
+      { id: 15, finished: false },
+    ]
+
+    expect(countedEventIds(gameweeks, 15)).toEqual([14])
+    expect(countedEventIds([...gameweeks.slice(0, 1), { id: 15, finished: true }], 15)).toEqual([
+      14, 15,
+    ])
+  })
+
+  it("counts only finished gameweeks when there is no current gameweek", () => {
+    const counted = countedEventIds(
+      [
+        { id: 2, finished: false },
+        { id: 1, finished: true },
+      ],
+      null,
+    )
+
+    expect(counted).toEqual([1])
+  })
+})
+
 describe("sumPointsByMonth", () => {
   it("adds up only the gameweeks that belong to each month", () => {
     const rows = [
@@ -151,13 +190,13 @@ describe("resolveMonth", () => {
 })
 
 describe("liveEventIn", () => {
-  it("returns the current gameweek when it sits in the month and has not finished", () => {
+  it("returns the current gameweek when it sits in the month and is not counted in the totals yet", () => {
     const liveEvent = liveEventIn(DECEMBER, [13, 14], 15)
 
     expect(liveEvent).toBe(15)
   })
 
-  it("returns nothing once the current gameweek is finished, so its points are not counted twice", () => {
+  it("returns nothing once the totals count the current gameweek, so its points are not added twice", () => {
     const liveEvent = liveEventIn(DECEMBER, [13, 14, 15], 15)
 
     expect(liveEvent).toBeNull()

@@ -8,6 +8,8 @@ import type {
 
 type DatedGameweek = Pick<FplEvent, "id" | "deadline_time">
 
+type FlaggedGameweek = Pick<FplEvent, "id" | "finished">
+
 type ScoredGameweek = { event: number; points: number }
 
 const SEASON_TIME_ZONE = "Europe/London"
@@ -48,6 +50,17 @@ export const groupGameweeksByMonth = (gameweeks: DatedGameweek[]): GameweekMonth
   })
 }
 
+export const countedEventIds = (
+  gameweeks: FlaggedGameweek[],
+  currentEvent: number | null,
+): number[] =>
+  gameweeks
+    .filter(
+      (gameweek) => gameweek.finished || (currentEvent !== null && gameweek.id < currentEvent),
+    )
+    .map((gameweek) => gameweek.id)
+    .sort((first, second) => first - second)
+
 export const sumPointsByMonth = (
   rows: ScoredGameweek[],
   months: GameweekMonth[],
@@ -76,20 +89,19 @@ export const resolveMonth = (
 
 export const liveEventIn = (
   month: GameweekMonth,
-  finishedEvents: number[],
+  countedEvents: number[],
   currentEvent: number | null,
 ): number | null =>
   currentEvent !== null &&
   month.events.includes(currentEvent) &&
-  !finishedEvents.includes(currentEvent)
+  !countedEvents.includes(currentEvent)
     ? currentEvent
     : null
 
 export const trailsCurrentGameweek = (
-  finishedEvents: number[],
+  countedEvents: number[],
   currentEvent: number | null,
-): boolean =>
-  currentEvent !== null && currentEvent > 1 && !finishedEvents.includes(currentEvent - 1)
+): boolean => currentEvent !== null && currentEvent > 1 && !countedEvents.includes(currentEvent - 1)
 
 export const gameweekRangeLabel = (month: GameweekMonth): string => {
   const first = month.events[0]
