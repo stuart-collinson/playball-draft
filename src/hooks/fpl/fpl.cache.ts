@@ -125,6 +125,15 @@ export const squadReturnsOptions = (trpc: Trpc, input: RouterInput["fpl"]["squad
   ...FRESHNESS.gameweek,
 })
 
+export const setPieceGoalsOptions = (trpc: Trpc, input: RouterInput["fpl"]["setPieceGoals"]) =>
+  trpc.fpl.setPieceGoals.queryOptions(input, {
+    gcTime: FRESHNESS.gameweek.gcTime,
+    staleTime: ({ state }) =>
+      (state.data?.unavailableMatches ?? 0) > 0
+        ? FRESHNESS.matchDay.staleTime
+        : FRESHNESS.gameweek.staleTime,
+  })
+
 export const rivalryGridOptions = (trpc: Trpc, input: RouterInput["fpl"]["rivalryGrid"]) => ({
   ...trpc.fpl.rivalryGrid.queryOptions(input),
   ...FRESHNESS.gameweek,

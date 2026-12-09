@@ -1,46 +1,66 @@
 import { sumSquadReturns } from "@pbd/lib/fpl/stats/squadReturns"
-import type { SquadWeekStats } from "@pbd/lib/fpl/stats/squadWeek"
+import type { ExplainAwards, SquadWeekStats } from "@pbd/types/squadWeek.types"
 import { describe, expect, it } from "vitest"
+
+const NO_TALLY = { value: 0, points: 0 }
+
+const NO_AWARDS: ExplainAwards = {
+  cleanSheets: NO_TALLY,
+  defcon: NO_TALLY,
+  bonus: NO_TALLY,
+  saves: NO_TALLY,
+  yellowCards: NO_TALLY,
+  redCards: NO_TALLY,
+  penaltySaves: NO_TALLY,
+  ownGoals: NO_TALLY,
+}
 
 const week = (overrides: Partial<SquadWeekStats>): SquadWeekStats => ({
   event: 1,
   benchPoints: 0,
   starterGoals: 0,
   starterAssists: 0,
-  starterCleanSheets: 0,
-  starterCleanSheetPoints: 0,
-  starterDefconPoints: 0,
+  starterSaves: 0,
   starterExpectedGoals: 0,
   starterExpectedAssists: 0,
+  starterAwards: NO_AWARDS,
   ...overrides,
 })
 
 describe("sumSquadReturns", () => {
-  it("adds every return across the season", () => {
+  it("adds goals, assists and saves across the season", () => {
+    const result = sumSquadReturns([
+      week({ starterGoals: 2, starterAssists: 1, starterSaves: 4 }),
+      week({ event: 2, starterGoals: 1, starterAssists: 2, starterSaves: 7 }),
+    ])
+
+    expect(result).toMatchObject({ goals: 3, assists: 3, saves: 11 })
+  })
+
+  it("adds each award's count and points across the season", () => {
     const result = sumSquadReturns([
       week({
-        starterGoals: 2,
-        starterAssists: 1,
-        starterCleanSheets: 3,
-        starterCleanSheetPoints: 9,
-        starterDefconPoints: 4,
+        starterAwards: {
+          ...NO_AWARDS,
+          cleanSheets: { value: 3, points: 9 },
+          redCards: { value: 1, points: -3 },
+        },
       }),
       week({
         event: 2,
-        starterGoals: 1,
-        starterAssists: 2,
-        starterCleanSheets: 1,
-        starterCleanSheetPoints: 4,
-        starterDefconPoints: 2,
+        starterAwards: {
+          ...NO_AWARDS,
+          cleanSheets: { value: 1, points: 4 },
+          penaltySaves: { value: 1, points: 5 },
+        },
       }),
     ])
 
-    expect(result).toMatchObject({
-      goals: 3,
-      assists: 3,
-      cleanSheets: 4,
-      cleanSheetPoints: 13,
-      defconPoints: 6,
+    expect(result.awards).toEqual({
+      ...NO_AWARDS,
+      cleanSheets: { value: 4, points: 13 },
+      redCards: { value: 1, points: -3 },
+      penaltySaves: { value: 1, points: 5 },
     })
   })
 
@@ -64,11 +84,10 @@ describe("sumSquadReturns", () => {
     expect(sumSquadReturns([])).toEqual({
       goals: 0,
       assists: 0,
-      cleanSheets: 0,
-      cleanSheetPoints: 0,
-      defconPoints: 0,
+      saves: 0,
       expectedGoals: 0,
       expectedAssists: 0,
+      awards: NO_AWARDS,
     })
   })
 })

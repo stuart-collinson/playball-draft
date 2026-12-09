@@ -36,6 +36,7 @@ const fixture = (
   state: "upcoming" | "played",
 ): EventLiveFixture => ({
   id,
+  code: id,
   team_h: teamHome,
   team_a: teamAway,
   started: state === "played",

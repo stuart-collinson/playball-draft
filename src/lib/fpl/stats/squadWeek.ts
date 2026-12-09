@@ -1,85 +1,107 @@
 import type { EventLiveExplainEntry } from "@pbd/types/fpl.types"
-
-export type SquadWeekStats = {
-  event: number
-  benchPoints: number
-  starterGoals: number
-  starterAssists: number
-  starterCleanSheets: number
-  starterCleanSheetPoints: number
-  starterDefconPoints: number
-  starterExpectedGoals: number
-  starterExpectedAssists: number
-}
+import type { GoalFixture } from "@pbd/types/setPieces.types"
+import type {
+  ExplainAward,
+  ExplainAwards,
+  ExplainTally,
+  SquadWeekElement,
+  SquadWeekStats,
+} from "@pbd/types/squadWeek.types"
 
 type SquadWeekPick = { element: number; position: number }
 
-export type SquadWeekElement = {
-  stats: {
-    total_points: number
-    goals_scored: number
-    assists: number
-    expected_goals: number
-    expected_assists: number
-  }
-  explain?: EventLiveExplainEntry[]
-}
+type ElementFor = (elementId: number) => SquadWeekElement | undefined
 
-type PointsAwarded = { cleanSheets: number; cleanSheetPoints: number; defconPoints: number }
+type PickedElement = { pick: SquadWeekPick; element: SquadWeekElement }
 
 const BENCH_START_POSITION = 12
-const CLEAN_SHEET_STAT = "clean_sheets"
-const DEFCON_STAT = "defensive_contribution"
+const GOALS_SCORED_STAT = "goals_scored"
+
+const EXPLAIN_STATS: Record<ExplainAward, string> = {
+  cleanSheets: "clean_sheets",
+  defcon: "defensive_contribution",
+  bonus: "bonus",
+  saves: "saves",
+  yellowCards: "yellow_cards",
+  redCards: "red_cards",
+  penaltySaves: "penalties_saved",
+  ownGoals: "own_goals",
+}
 
 export const isBenchPosition = (position: number): boolean => position >= BENCH_START_POSITION
 
-export const awardedFromExplain = (explain: EventLiveExplainEntry[] | undefined): PointsAwarded => {
-  const awarded: PointsAwarded = { cleanSheets: 0, cleanSheetPoints: 0, defconPoints: 0 }
-  for (const fixture of explain ?? []) {
-    for (const item of fixture[0] ?? []) {
-      if (item.stat === CLEAN_SHEET_STAT) {
-        awarded.cleanSheets += item.value
-        awarded.cleanSheetPoints += item.points
-      }
-      if (item.stat === DEFCON_STAT) awarded.defconPoints += item.points
-    }
-  }
-  return awarded
+const mapAwards = (tallyFor: (award: ExplainAward) => ExplainTally): ExplainAwards => ({
+  cleanSheets: tallyFor("cleanSheets"),
+  defcon: tallyFor("defcon"),
+  bonus: tallyFor("bonus"),
+  saves: tallyFor("saves"),
+  yellowCards: tallyFor("yellowCards"),
+  redCards: tallyFor("redCards"),
+  penaltySaves: tallyFor("penaltySaves"),
+  ownGoals: tallyFor("ownGoals"),
+})
+
+const sumTallies = (tallies: ExplainTally[]): ExplainTally => ({
+  value: tallies.reduce((sum, tally) => sum + tally.value, 0),
+  points: tallies.reduce((sum, tally) => sum + tally.points, 0),
+})
+
+export const awardedFromExplain = (explain: EventLiveExplainEntry[] | undefined): ExplainAwards => {
+  const items = (explain ?? []).flatMap(([fixtureItems]) => fixtureItems ?? [])
+
+  return mapAwards((award) =>
+    sumTallies(items.filter((item) => item.stat === EXPLAIN_STATS[award])),
+  )
 }
+
+export const sumAwards = (awards: ExplainAwards[]): ExplainAwards =>
+  mapAwards((award) => sumTallies(awards.map((awarded) => awarded[award])))
+
+const pickedElements = (picks: SquadWeekPick[], elementFor: ElementFor): PickedElement[] =>
+  picks.flatMap((pick) => {
+    const element = elementFor(pick.element)
+    return element ? [{ pick, element }] : []
+  })
+
+const sumStat = (elements: SquadWeekElement[], stat: keyof SquadWeekElement["stats"]): number =>
+  elements.reduce((sum, element) => sum + element.stats[stat], 0)
 
 export const summariseSquadWeek = (
   event: number,
   picks: SquadWeekPick[],
-  elementFor: (elementId: number) => SquadWeekElement | undefined,
+  elementFor: ElementFor,
 ): SquadWeekStats => {
-  const week: SquadWeekStats = {
+  const picked = pickedElements(picks, elementFor)
+  const starters = picked
+    .filter(({ pick }) => !isBenchPosition(pick.position))
+    .map(({ element }) => element)
+  const bench = picked
+    .filter(({ pick }) => isBenchPosition(pick.position))
+    .map(({ element }) => element)
+
+  return {
     event,
-    benchPoints: 0,
-    starterGoals: 0,
-    starterAssists: 0,
-    starterCleanSheets: 0,
-    starterCleanSheetPoints: 0,
-    starterDefconPoints: 0,
-    starterExpectedGoals: 0,
-    starterExpectedAssists: 0,
+    benchPoints: sumStat(bench, "total_points"),
+    starterGoals: sumStat(starters, "goals_scored"),
+    starterAssists: sumStat(starters, "assists"),
+    starterSaves: sumStat(starters, "saves"),
+    starterExpectedGoals: sumStat(starters, "expected_goals"),
+    starterExpectedAssists: sumStat(starters, "expected_assists"),
+    starterAwards: sumAwards(starters.map((element) => awardedFromExplain(element.explain))),
   }
-
-  for (const pick of picks) {
-    const element = elementFor(pick.element)
-    if (!element) continue
-    if (isBenchPosition(pick.position)) {
-      week.benchPoints += element.stats.total_points
-      continue
-    }
-    const awarded = awardedFromExplain(element.explain)
-    week.starterGoals += element.stats.goals_scored
-    week.starterAssists += element.stats.assists
-    week.starterCleanSheets += awarded.cleanSheets
-    week.starterCleanSheetPoints += awarded.cleanSheetPoints
-    week.starterDefconPoints += awarded.defconPoints
-    week.starterExpectedGoals += element.stats.expected_goals
-    week.starterExpectedAssists += element.stats.expected_assists
-  }
-
-  return week
 }
+
+export const creditedGoalFixtures = (
+  picks: SquadWeekPick[],
+  elementFor: ElementFor,
+): GoalFixture[] =>
+  pickedElements(picks, elementFor)
+    .filter(({ pick }) => !isBenchPosition(pick.position))
+    .flatMap(({ pick, element }) =>
+      (element.explain ?? []).flatMap(([fixtureItems, fixture]) => {
+        const goals = sumTallies(
+          (fixtureItems ?? []).filter((item) => item.stat === GOALS_SCORED_STAT),
+        ).value
+        return goals > 0 ? [{ element: pick.element, fixture, goals }] : []
+      }),
+    )

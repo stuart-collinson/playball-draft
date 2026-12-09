@@ -369,6 +369,7 @@ type EventLiveFixtureStat = {
 
 export type EventLiveFixture = {
   id: number
+  code: number
   started: boolean
   finished: boolean
   finished_provisional: boolean
@@ -395,6 +396,7 @@ type EventLiveElement = {
     goals_scored: number
     assists: number
     clean_sheets: number
+    saves: number
     expected_goals: number
     expected_assists: number
     total_points: number

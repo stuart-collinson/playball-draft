@@ -4,10 +4,10 @@ import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
 import {
   NO_GAMEWEEK_RETURNS,
   buildGameweekReturnsLookups,
+  liveFixtures,
   officialXiReturns,
 } from "@pbd/lib/fpl/gameweek/gameweekReturns"
-import { summariseSquadWeek } from "@pbd/lib/fpl/stats/squadWeek"
-import type { SquadWeekStats } from "@pbd/lib/fpl/stats/squadWeek"
+import { creditedGoalFixtures, summariseSquadWeek } from "@pbd/lib/fpl/stats/squadWeek"
 import { fetchBootstrapStatic } from "@pbd/server/fpl/bootstrap"
 import { SERVER_TTL, fetchFpl, fetchFplSafe } from "@pbd/server/fpl/client"
 import type {
@@ -17,8 +17,14 @@ import type {
   GameweekReturns,
   GameweekReturnsLookups,
 } from "@pbd/types/fpl.types"
+import type { ScoringFixture } from "@pbd/types/setPieces.types"
+import type { SquadWeekStats } from "@pbd/types/squadWeek.types"
 
-type FetchedSquadWeek = SquadWeekStats & { hasPicks: boolean; returns: GameweekReturns }
+type FetchedSquadWeek = SquadWeekStats & {
+  hasPicks: boolean
+  returns: GameweekReturns
+  scoringFixtures: ScoringFixture[]
+}
 
 type SquadEntry = {
   entryApiId: number
@@ -45,6 +51,12 @@ export const fetchSquadWeeks = async (
     fetchBootstrapStatic(),
   ])
   const liveByEvent = new Map(events.map((event, index) => [event, liveResults[index]]))
+  const matchByFixture = new Map(
+    liveResults.flatMap((live) => liveFixtures(live).map((fixture) => [fixture.id, fixture])),
+  )
+  const playerCodeByElement = new Map(
+    bootstrap.elements.map((element) => [element.id, element.code]),
+  )
   const lookupsByEvent = new Map(
     events.map((event) => [
       event,
@@ -70,15 +82,17 @@ export const fetchSquadWeeks = async (
   for (const result of picksResults) {
     const live = liveByEvent.get(result.event)
     const picks = result.picks?.picks ?? []
-    const week = summariseSquadWeek(
-      result.event,
-      picks,
-      (elementId) => live?.elements[String(elementId)],
-    )
+    const elementFor = (elementId: number) => live?.elements[String(elementId)]
     statsByEntry.get(result.entryApiId)?.push({
-      ...week,
+      ...summariseSquadWeek(result.event, picks, elementFor),
       hasPicks: result.picks !== null,
       returns: finalXiReturns(picks, lookupsByEvent.get(result.event)),
+      scoringFixtures: creditedGoalFixtures(picks, elementFor).map((goalFixture) => ({
+        ...goalFixture,
+        matchCode: matchByFixture.get(goalFixture.fixture)?.code ?? null,
+        playerCode: playerCodeByElement.get(goalFixture.element) ?? null,
+        kickoffTime: matchByFixture.get(goalFixture.fixture)?.kickoff_time ?? null,
+      })),
     })
   }
   for (const weeks of statsByEntry.values())

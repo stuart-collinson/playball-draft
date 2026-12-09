@@ -3,68 +3,112 @@
 import { ManagerStatList } from "@pbd/components/Tables/ManagerStatList"
 import type { ManagerStatRow } from "@pbd/components/Tables/ManagerStatList"
 import { useSquadReturns } from "@pbd/hooks/fpl/useSquadReturns"
-import { fmtPts } from "@pbd/lib/format"
+import type { StatViewSpec } from "@pbd/lib/constants/Stats"
+import { fmtPts, fmtSigned, plural } from "@pbd/lib/format"
+import { byMetricsDescending, sharedRankOf } from "@pbd/lib/sort"
+import type { RouterOutput } from "@pbd/types/api.types"
 import type { JSX } from "react"
 
-type SquadReturnsVariant = "goals" | "assists" | "clean-sheets" | "defcon"
+type Row = RouterOutput["fpl"]["squadReturns"][number]
+
+type SquadReturnsVariant = Extract<StatViewSpec, { kind: "squadReturns" }>["variant"]
+
+type Metric = (row: Row) => number
+
+type VariantView = {
+  label: string
+  headline: Metric
+  tieBreaks: Metric[]
+  detail?: (row: Row) => string
+}
 
 type Props = {
   leagueIds: number[]
   variant: SquadReturnsVariant
 }
 
-type Row = {
-  entryApiId: number
-  leagueId: number
-  managerName: string
-  teamName: string
-  goals: number
-  assists: number
-  cleanSheets: number
-  cleanSheetPoints: number
-  defconPoints: number
-  expectedGoals: number
-  expectedAssists: number
-}
+const goals: Metric = (row) => row.goals
 
-const plural = (count: number, word: string): string =>
-  `${count} ${count === 1 ? word : `${word}s`}`
+const pointsLine = (points: number): string => `${fmtSigned(points)} pts`
 
-const sortValue = (row: Row, variant: SquadReturnsVariant): number => {
-  if (variant === "goals") return row.goals
-  if (variant === "assists") return row.assists
-  if (variant === "clean-sheets") return row.cleanSheetPoints
-  return row.defconPoints
-}
-
-const primaryOf = (row: Row, variant: SquadReturnsVariant): { value: string; label: string } => {
-  if (variant === "goals") return { value: fmtPts(row.goals), label: "Goals" }
-  if (variant === "assists") return { value: fmtPts(row.assists), label: "Assists" }
-  if (variant === "clean-sheets") return { value: fmtPts(row.cleanSheetPoints), label: "CS Pts" }
-  return { value: fmtPts(row.defconPoints), label: "Defcon Pts" }
-}
-
-const detailOf = (row: Row, variant: SquadReturnsVariant): string => {
-  if (variant === "goals") return `${row.expectedGoals} xG`
-  if (variant === "assists") return `${row.expectedAssists} xA`
-  if (variant === "clean-sheets") return plural(row.cleanSheets, "clean sheet")
-  return plural(row.cleanSheets, "clean sheet")
+const VARIANTS: Record<SquadReturnsVariant, VariantView> = {
+  goals: {
+    label: "Goals",
+    headline: goals,
+    tieBreaks: [],
+    detail: (row) => `${row.expectedGoals} xG`,
+  },
+  assists: {
+    label: "Assists",
+    headline: (row) => row.assists,
+    tieBreaks: [goals],
+    detail: (row) => `${row.expectedAssists} xA`,
+  },
+  "clean-sheets": {
+    label: "CS Pts",
+    headline: (row) => row.awards.cleanSheets.points,
+    tieBreaks: [goals],
+    detail: (row) => plural(row.awards.cleanSheets.value, "clean sheet"),
+  },
+  defcon: {
+    label: "Defcon Pts",
+    headline: (row) => row.awards.defcon.points,
+    tieBreaks: [goals],
+    detail: (row) => plural(row.awards.cleanSheets.value, "clean sheet"),
+  },
+  bonus: {
+    label: "Bonus Pts",
+    headline: (row) => row.awards.bonus.points,
+    tieBreaks: [goals],
+  },
+  "save-points": {
+    label: "Save Pts",
+    headline: (row) => row.awards.saves.points,
+    tieBreaks: [(row) => row.saves],
+    detail: (row) => plural(row.saves, "save"),
+  },
+  "yellow-cards": {
+    label: "Yellows",
+    headline: (row) => row.awards.yellowCards.value,
+    tieBreaks: [(row) => row.awards.redCards.value],
+    detail: (row) => pointsLine(row.awards.yellowCards.points),
+  },
+  "red-cards": {
+    label: "Reds",
+    headline: (row) => row.awards.redCards.value,
+    tieBreaks: [(row) => row.awards.yellowCards.value],
+    detail: (row) => pointsLine(row.awards.redCards.points),
+  },
+  "pen-saves": {
+    label: "Pen Saves",
+    headline: (row) => row.awards.penaltySaves.value,
+    tieBreaks: [(row) => row.awards.saves.points],
+    detail: (row) => `${row.awards.penaltySaves.points} pts`,
+  },
+  "own-goals": {
+    label: "Own Goals",
+    headline: (row) => row.awards.ownGoals.value,
+    tieBreaks: [goals],
+    detail: (row) => pointsLine(row.awards.ownGoals.points),
+  },
 }
 
 export const SquadReturnsTable = ({ leagueIds, variant }: Props): JSX.Element => {
   const { data } = useSquadReturns({ leagueIds })
+  const view = VARIANTS[variant]
 
-  const rows: ManagerStatRow[] = [...data]
-    .sort((a, b) => sortValue(b, variant) - sortValue(a, variant) || b.goals - a.goals)
-    .map((row, index) => ({
-      rank: index + 1,
-      entryApiId: row.entryApiId,
-      leagueId: row.leagueId,
-      managerName: row.managerName,
-      teamName: row.teamName,
-      primary: primaryOf(row, variant),
-      detail: detailOf(row, variant),
-    }))
+  const sorted = [...data].sort(byMetricsDescending([view.headline, ...view.tieBreaks]))
+  const rankOf = sharedRankOf(sorted, view.headline)
+
+  const rows: ManagerStatRow[] = sorted.map((row) => ({
+    rank: rankOf(row),
+    entryApiId: row.entryApiId,
+    leagueId: row.leagueId,
+    managerName: row.managerName,
+    teamName: row.teamName,
+    primary: { value: fmtPts(view.headline(row)), label: view.label },
+    detail: view.detail?.(row),
+  }))
 
   return (
     <ManagerStatList

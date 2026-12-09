@@ -71,7 +71,19 @@ draft.premierleague.com  (public API, no key)
 
 Every outbound fetch goes through one file, `src/server/fpl/client.ts`, which attaches a browser
 `User-Agent` (FPL's WAF rejects datacenter traffic that doesn't look like a browser) and a
-`next: { revalidate }` TTL drawn from a single `SERVER_TTL` map.
+`next: { revalidate }` TTL drawn from a single `SERVER_TTL` map. That includes the one call that
+isn't FPL: Pens Scored and Free Kicks Scored read each scorer's match stats from the Premier
+League's own API, because FPL doesn't record how a goal was scored. Those responses are parsed
+through a Zod schema and logged under their own `[premier-league]` tag. A match from the last seven
+days is kept for an hour, since Opta and Dubious Goals Panel corrections can still land; an older
+match is kept for a week. The API allows 300 requests a minute per client, which a cold cache late
+in the season can exceed. Lookups run twelve at a time and stop at a fifty-second deadline or at the
+first refusal (a 403, 429 or 503, unlike a 404 for one player). Any that are refused or never sent
+are reported on the page as missing rather than failing it, and the next load asks again only for
+those, since every lookup that succeeded is cached. A cached body that fails the schema is asked for
+again with `Cache-Control: no-cache`; Next keys its cache on request headers, so that fresh copy is
+kept under its own entry for an hour and the bad one costs at most one extra request an hour until
+it expires.
 
 Because it is Next's Data Cache, the TTL is **shared across all users**. A hundred people watching
 a live gameweek generate the same upstream load as one. Each endpoint gets its own constant so the
@@ -188,7 +200,8 @@ invariants, chart axis maths, ownership and rank calculations. Run with Vitest.
 **No comments.** This is a no-comment-first codebase; see `CLAUDE.md`. Rationale belongs in commit
 messages and in this file, not scattered through source.
 
-**Zero configuration for the FPL features.** The FPL Draft API needs no key, so a bare clone runs
+**Zero configuration for the FPL features.** The FPL Draft API and the Premier League match-stats
+API need no key, so a bare clone runs
 with nothing but `pnpm install` — the Forfeits and Luck of the Week sections simply hide. They are
 the exception: they expect the variables named in `.env.example` (Vercel-provisioned Neon and Blob
 credentials plus the two shared passwords), fetched locally with `pnpm dlx vercel link` and

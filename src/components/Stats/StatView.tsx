@@ -12,6 +12,7 @@ import { GwCountsTable } from "@pbd/components/Tables/GwCountsTable"
 import { GwLeaderboardTable } from "@pbd/components/Tables/GwLeaderboardTable"
 import { OverPerformanceTable } from "@pbd/components/Tables/OverPerformanceTable"
 import { ScoreThresholdsTable } from "@pbd/components/Tables/ScoreThresholdsTable"
+import { SetPieceGoalsTable } from "@pbd/components/Tables/SetPieceGoalsTable"
 import { SquadReturnsTable } from "@pbd/components/Tables/SquadReturnsTable"
 import { SurvivalStreakTable } from "@pbd/components/Tables/SurvivalStreakTable"
 import { STAT_VIEWS } from "@pbd/lib/constants/Stats"
@@ -74,6 +75,8 @@ export const StatView = ({ stat, leagueIds }: Props): JSX.Element => {
       return <BenchTable leagueIds={leagueIds} />
     case "squadReturns":
       return <SquadReturnsTable leagueIds={leagueIds} variant={spec.variant} />
+    case "setPieceGoals":
+      return <SetPieceGoalsTable leagueIds={leagueIds} variant={spec.variant} />
     case "rivalry":
       return <RivalryGrid leagueIds={leagueIds} />
     case "gotAway":

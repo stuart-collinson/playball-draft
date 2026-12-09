@@ -51,6 +51,7 @@ const fixture = ({
   awaySide = [],
 }: FixtureSpec): EventLiveFixture => ({
   id,
+  code: id,
   team_h: home,
   team_a: away,
   started: state === "played",
@@ -82,6 +83,7 @@ const liveFor = (players: Player[], fixtures: FixtureSpec[]): EventLiveResponse 
           goals_scored: player.goals ?? 0,
           assists: player.assists ?? 0,
           clean_sheets: player.cleanSheets ?? 0,
+          saves: 0,
           expected_goals: 0,
           expected_assists: 0,
           total_points: 0,

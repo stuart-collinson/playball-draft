@@ -11,6 +11,7 @@ const fixture = (
 ): EventLiveFixture =>
   ({
     id,
+    code: id,
     team_h: teamHome,
     team_a: teamAway,
     started: state === "played",
