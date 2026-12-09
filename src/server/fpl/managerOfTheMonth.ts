@@ -18,6 +18,7 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
   const finishedEvents = new Set(finishedEventIds(bootstrap))
 
   return {
+    currentEvent: game.current_event,
     months,
     countedEvents: season.countedEvents,
     provisionalEvents: season.countedEvents.filter((event) => !finishedEvents.has(event)),

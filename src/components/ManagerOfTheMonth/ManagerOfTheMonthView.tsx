@@ -23,7 +23,7 @@ export const ManagerOfTheMonthView = ({ leagueIds }: Props): JSX.Element => {
   const { data: gameState } = useGameState()
   const searchParams = useSearchParams()
 
-  const currentEvent = gameState?.currentEvent ?? data.countedEvents.at(-1) ?? null
+  const currentEvent = gameState?.currentEvent ?? data.currentEvent
   const months = startedMonths(data.months, currentEvent)
   const month = resolveMonth(months, searchParams.get(MONTH_PARAM))
 
