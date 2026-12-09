@@ -4,9 +4,12 @@ import {
   groupGameweeksByMonth,
   rankMonth,
   resolveMonth,
+  seasonTotalsBefore,
   startedMonths,
   sumPointsByMonth,
+  withConfirmedEventTotals,
 } from "@pbd/lib/fpl/stats/managerOfTheMonth"
+import type { Standing } from "@pbd/types/fpl.types"
 import type { GameweekMonth, ManagerMonthPoints } from "@pbd/types/managerOfTheMonth.types"
 import { describe, expect, it } from "vitest"
 
@@ -177,6 +180,61 @@ describe("buildManagerOfTheMonth", () => {
     })
 
     expect(snapshot.managers[0]?.pointsByMonth["2026-08"]).toBe(0)
+  })
+})
+
+describe("seasonTotalsBefore", () => {
+  it("takes each manager's running total from the last gameweek before the current one", () => {
+    const totals = seasonTotalsBefore(
+      [
+        {
+          entryApiId: 1,
+          rows: [
+            { event: 14, totalPoints: 718 },
+            { event: 13, totalPoints: 648 },
+            { event: 15, totalPoints: 760 },
+          ],
+        },
+      ],
+      15,
+    )
+
+    expect(totals).toEqual({ 1: 718 })
+  })
+
+  it("starts a manager with no earlier gameweek on zero", () => {
+    const totals = seasonTotalsBefore([{ entryApiId: 1, rows: [] }], 1)
+
+    expect(totals).toEqual({ 1: 0 })
+  })
+})
+
+describe("withConfirmedEventTotals", () => {
+  const standing = (leagueEntry: number, total: number, eventTotal: number): Standing => ({
+    event_total: eventTotal,
+    last_rank: 0,
+    league_entry: leagueEntry,
+    rank: 1,
+    rank_sort: 1,
+    total,
+  })
+
+  it("keeps an event total that the season total confirms belongs to the current gameweek", () => {
+    const standings = withConfirmedEventTotals([standing(1, 770, 52)], { 1: 718 })
+
+    expect(standings[0]?.event_total).toBe(52)
+  })
+
+  it("drops an event total the season total shows is still the previous gameweek's", () => {
+    const standings = withConfirmedEventTotals([standing(1, 718, 70)], { 1: 718 })
+
+    expect(standings[0]?.event_total).toBe(0)
+  })
+
+  it("trusts the opening gameweek's event total, when there is no earlier running total", () => {
+    const standings = withConfirmedEventTotals([standing(1, 45, 45)], {})
+
+    expect(standings[0]?.event_total).toBe(45)
   })
 })
 

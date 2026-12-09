@@ -1,5 +1,5 @@
 import { sharedRankOf } from "@pbd/lib/sort"
-import type { FplEvent } from "@pbd/types/fpl.types"
+import type { FplEvent, Standing } from "@pbd/types/fpl.types"
 import type {
   GameweekMonth,
   ManagerMonthPoints,
@@ -91,6 +91,36 @@ export const gameweekRangeLabel = (month: GameweekMonth): string => {
   const last = month.events.at(-1)
   return first === last ? `GW${first}` : `GW${first}–${last}`
 }
+
+type RunningTotalRow = { event: number; totalPoints: number }
+
+type EntryRunningTotals = { entryApiId: number; rows: RunningTotalRow[] }
+
+const NO_EARLIER_GAMEWEEK: RunningTotalRow = { event: 0, totalPoints: 0 }
+
+export const seasonTotalsBefore = (
+  entries: EntryRunningTotals[],
+  currentEvent: number,
+): Record<number, number> =>
+  Object.fromEntries(
+    entries.map((entry) => [
+      entry.entryApiId,
+      entry.rows
+        .filter((row) => row.event < currentEvent)
+        .reduce((latest, row) => (row.event > latest.event ? row : latest), NO_EARLIER_GAMEWEEK)
+        .totalPoints,
+    ]),
+  )
+
+export const withConfirmedEventTotals = (
+  standings: Standing[],
+  totalsBefore: Record<number, number>,
+): Standing[] =>
+  standings.map((standing) =>
+    standing.total - (totalsBefore[standing.league_entry] ?? 0) === standing.event_total
+      ? standing
+      : { ...standing, event_total: 0 },
+  )
 
 const scoredThroughCurrentGameweek = (
   rows: ScoredGameweek[],

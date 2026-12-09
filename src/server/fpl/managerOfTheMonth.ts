@@ -3,7 +3,11 @@ import "server-only"
 import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
 import { isGameweekActive } from "@pbd/lib/fpl/gameweek/gamePhase"
 import { gameweekPointsByEntry, sumSquadLivePoints } from "@pbd/lib/fpl/gameweek/livePoints"
-import { buildManagerOfTheMonth } from "@pbd/lib/fpl/stats/managerOfTheMonth"
+import {
+  buildManagerOfTheMonth,
+  seasonTotalsBefore,
+  withConfirmedEventTotals,
+} from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import { fetchBootstrapStatic } from "@pbd/server/fpl/bootstrap"
 import { SERVER_TTL, fetchFpl } from "@pbd/server/fpl/client"
 import { fetchEventSquads } from "@pbd/server/fpl/liveSquads"
@@ -16,11 +20,18 @@ import { TRPCError } from "@trpc/server"
 
 const NOTHING_SCORED_BEFORE_KICK_OFF: Record<number, number> = {}
 
+const snapshotError = (reason: string): TRPCError =>
+  new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `Manager of the Month ${reason}` })
+
 const unscorable = (event: number, reason: string): TRPCError =>
-  new TRPCError({
-    code: "INTERNAL_SERVER_ERROR",
-    message: `Manager of the Month cannot score GW${event}: ${reason}`,
-  })
+  snapshotError(`cannot score GW${event}: ${reason}`)
+
+const assertEveryLeagueLoaded = (leagueIds: number[], entries: SeasonEntry[]): void => {
+  const loaded = new Set(entries.map((entry) => entry.leagueId))
+  const missing = leagueIds.filter((leagueId) => !loaded.has(leagueId))
+  if (missing.length > 0)
+    throw snapshotError(`cannot rank leagues ${missing.join(", ")}: their managers did not load`)
+}
 
 const assertSameManagers = (entries: SeasonEntry[], squads: EventSquads): void => {
   const historyIds = new Set(entries.map((entry) => entry.entryApiId))
@@ -63,11 +74,14 @@ const sumLivePoints = (squads: EventSquads): Record<number, number> =>
     ]),
   )
 
-const scoreGameweek = (squads: EventSquads): Record<number, number> => {
+const scoreGameweek = (squads: EventSquads, entries: SeasonEntry[]): Record<number, number> => {
   assertLiveDataLoaded(squads)
   if (!squads.fixtures.some((fixture) => fixture.started)) return NOTHING_SCORED_BEFORE_KICK_OFF
 
-  const standings = squads.leagueDetails.flatMap((details) => details.standings)
+  const standings = withConfirmedEventTotals(
+    squads.leagueDetails.flatMap((details) => details.standings),
+    seasonTotalsBefore(entries, squads.event),
+  )
   assertEverySquadScorable(squads, standings)
 
   return gameweekPointsByEntry(standings, sumLivePoints(squads))
@@ -79,6 +93,7 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
     fetchBootstrapStatic(),
     fetchSeasonEntriesForEveryGameweek(leagueIds),
   ])
+  assertEveryLeagueLoaded(leagueIds, entries)
   const currentEvent = game.current_event
   const squads = currentEvent === null ? null : await fetchEventSquads(leagueIds, currentEvent)
   if (squads) assertSameManagers(entries, squads)
@@ -88,6 +103,6 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
     playingEvent: squads && isGameweekActive(game, squads.fixtures) ? currentEvent : null,
     gameweeks: bootstrap.events.data,
     entries,
-    currentGameweekPoints: squads ? scoreGameweek(squads) : {},
+    currentGameweekPoints: squads ? scoreGameweek(squads, entries) : {},
   })
 }
