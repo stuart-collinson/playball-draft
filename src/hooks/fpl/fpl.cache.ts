@@ -1,8 +1,12 @@
+import { trailsCurrentGameweek } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import { FRESHNESS } from "@pbd/lib/freshness"
+import { seconds } from "@pbd/lib/time"
 import type { useTRPC } from "@pbd/trpc/react"
 import type { RouterInput } from "@pbd/types/api.types"
 
 type Trpc = ReturnType<typeof useTRPC>
+
+const MONTHLY_TOTALS_CATCH_UP_INTERVAL = seconds(30)
 
 export const gameStateOptions = (trpc: Trpc) => ({
   ...trpc.fpl.gameState.queryOptions(),
@@ -105,10 +109,15 @@ export const positionHistoryOptions = (
 export const managerOfTheMonthOptions = (
   trpc: Trpc,
   input: RouterInput["fpl"]["managerOfTheMonth"],
-) => ({
-  ...trpc.fpl.managerOfTheMonth.queryOptions(input),
-  ...FRESHNESS.gameweek,
-})
+  currentEvent: number | null,
+) =>
+  trpc.fpl.managerOfTheMonth.queryOptions(input, {
+    ...FRESHNESS.gameweek,
+    refetchInterval: ({ state }) =>
+      state.data && trailsCurrentGameweek(state.data.finishedEvents, currentEvent)
+        ? MONTHLY_TOTALS_CATCH_UP_INTERVAL
+        : false,
+  })
 
 export const draftChoicesOptions = (trpc: Trpc, leagueId: number) => ({
   ...trpc.fpl.draftChoices.queryOptions({ leagueId }),

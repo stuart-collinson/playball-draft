@@ -6,6 +6,7 @@ import {
   resolveMonth,
   startedMonths,
   sumPointsByMonth,
+  trailsCurrentGameweek,
 } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import type { GameweekMonth, ManagerMonthPoints } from "@pbd/types/managerOfTheMonth.types"
 import { describe, expect, it } from "vitest"
@@ -166,6 +167,31 @@ describe("liveEventIn", () => {
     const liveEvent = liveEventIn(SEPTEMBER, [1, 2, 3, 4, 5], 15)
 
     expect(liveEvent).toBeNull()
+  })
+})
+
+describe("trailsCurrentGameweek", () => {
+  it("flags totals that still leave out the gameweek before the current one", () => {
+    const trailing = trailsCurrentGameweek([13, 14], 16)
+
+    expect(trailing).toBe(true)
+  })
+
+  it("is satisfied once every gameweek before the current one is counted", () => {
+    const trailing = trailsCurrentGameweek([13, 14, 15], 16)
+
+    expect(trailing).toBe(false)
+  })
+
+  it("is satisfied while the current gameweek itself is still being played", () => {
+    const trailing = trailsCurrentGameweek([13, 14], 15)
+
+    expect(trailing).toBe(false)
+  })
+
+  it("never flags the opening gameweek or a season with no current gameweek", () => {
+    expect(trailsCurrentGameweek([], 1)).toBe(false)
+    expect(trailsCurrentGameweek([], null)).toBe(false)
   })
 })
 

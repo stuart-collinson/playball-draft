@@ -85,6 +85,12 @@ export const liveEventIn = (
     ? currentEvent
     : null
 
+export const trailsCurrentGameweek = (
+  finishedEvents: number[],
+  currentEvent: number | null,
+): boolean =>
+  currentEvent !== null && currentEvent > 1 && !finishedEvents.includes(currentEvent - 1)
+
 export const gameweekRangeLabel = (month: GameweekMonth): string => {
   const first = month.events[0]
   const last = month.events.at(-1)
