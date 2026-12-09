@@ -1,3 +1,4 @@
+import type * as LivePoints from "@pbd/lib/fpl/gameweek/livePoints"
 import { fetchManagerOfTheMonth } from "@pbd/server/fpl/managerOfTheMonth"
 import type { SeasonEntry } from "@pbd/server/fpl/seasonScores"
 import type {
@@ -9,13 +10,19 @@ import type {
 import type { EventSquads } from "@pbd/types/liveSquads.types"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { fetchFpl, fetchBootstrapStatic, fetchSeasonEntriesForEveryGameweek, fetchEventSquads } =
-  vi.hoisted(() => ({
-    fetchFpl: vi.fn<() => Promise<FplGame>>(),
-    fetchBootstrapStatic: vi.fn<() => Promise<BootstrapStaticResponse>>(),
-    fetchSeasonEntriesForEveryGameweek: vi.fn<() => Promise<SeasonEntry[]>>(),
-    fetchEventSquads: vi.fn<(leagueIds: number[], event: number) => Promise<EventSquads>>(),
-  }))
+const {
+  fetchFpl,
+  fetchBootstrapStatic,
+  fetchSeasonEntriesForEveryGameweek,
+  fetchEventSquads,
+  sumSquadLivePoints,
+} = vi.hoisted(() => ({
+  fetchFpl: vi.fn<() => Promise<FplGame>>(),
+  fetchBootstrapStatic: vi.fn<() => Promise<BootstrapStaticResponse>>(),
+  fetchSeasonEntriesForEveryGameweek: vi.fn<() => Promise<SeasonEntry[]>>(),
+  fetchEventSquads: vi.fn<(leagueIds: number[], event: number) => Promise<EventSquads>>(),
+  sumSquadLivePoints: vi.fn<() => number>(),
+}))
 
 vi.mock("@pbd/server/fpl/client", () => ({ fetchFpl, SERVER_TTL: { GAME: 5 } }))
 
@@ -24,6 +31,11 @@ vi.mock("@pbd/server/fpl/bootstrap", () => ({ fetchBootstrapStatic }))
 vi.mock("@pbd/server/fpl/seasonScores", () => ({ fetchSeasonEntriesForEveryGameweek }))
 
 vi.mock("@pbd/server/fpl/liveSquads", () => ({ fetchEventSquads }))
+
+vi.mock("@pbd/lib/fpl/gameweek/livePoints", async (importOriginal) => ({
+  ...(await importOriginal<typeof LivePoints>()),
+  sumSquadLivePoints,
+}))
 
 const LEAGUE_IDS = [4683]
 
@@ -75,38 +87,56 @@ const FIXTURES: Record<FixtureState, EventLiveFixture[]> = {
 
 const SEASON_TOTALS_BEFORE_GW15: Record<number, number> = { 1: 110, 2: 100 }
 
-const squadsFor = (
-  event: number,
-  eventTotals: Record<number, number>,
-  fixtures: FixtureState,
-  missingPicks: number[] = [],
-  staleStandings: number[] = [],
-): EventSquads =>
-  ({
-    event,
+type SquadsOptions = {
+  eventTotals: Record<number, number>
+  fixtures?: FixtureState
+  missingPicks?: number[]
+  staleStandings?: number[]
+  missingStandings?: number[]
+}
+
+const standingFor = (entryApiId: number, eventTotal: number, stale: boolean) => {
+  const totalBefore = SEASON_TOTALS_BEFORE_GW15[entryApiId] ?? 0
+  return {
+    league_entry: entryApiId,
+    event_total: eventTotal,
+    total: stale ? totalBefore : totalBefore + eventTotal,
+  }
+}
+
+const squadsFor = ({
+  eventTotals,
+  fixtures = "kicked off",
+  missingPicks = [],
+  staleStandings = [],
+  missingStandings = [],
+}: SquadsOptions): EventSquads => {
+  const entryApiIds = Object.keys(eventTotals).map(Number)
+  return {
+    event: 15,
     lookups: { pointsByElement: new Map() },
     progress: { unfinishedByTeam: new Map() },
     fixtures: FIXTURES[fixtures],
-    squads: Object.keys(eventTotals).map((entryApiId) => ({
-      entryApiId: Number(entryApiId),
+    squads: entryApiIds.map((entryApiId) => ({
+      entryApiId,
       picks: [],
-      hasPicks: !missingPicks.includes(Number(entryApiId)),
+      hasPicks: !missingPicks.includes(entryApiId),
     })),
     leagueDetails: [
       {
-        standings: Object.entries(eventTotals).map(([entryApiId, eventTotal]) => {
-          const totalBefore = SEASON_TOTALS_BEFORE_GW15[Number(entryApiId)] ?? 0
-          return {
-            league_entry: Number(entryApiId),
-            event_total: eventTotal,
-            total: staleStandings.includes(Number(entryApiId))
-              ? totalBefore
-              : totalBefore + eventTotal,
-          }
-        }),
+        standings: entryApiIds
+          .filter((entryApiId) => !missingStandings.includes(entryApiId))
+          .map((entryApiId) =>
+            standingFor(
+              entryApiId,
+              eventTotals[entryApiId] ?? 0,
+              staleStandings.includes(entryApiId),
+            ),
+          ),
       } as unknown as LeagueDetailsResponse,
     ],
-  }) as unknown as EventSquads
+  } as unknown as EventSquads
+}
 
 const pointsFor = (
   snapshot: Awaited<ReturnType<typeof fetchManagerOfTheMonth>>,
@@ -115,6 +145,7 @@ const pointsFor = (
 
 beforeEach(() => {
   vi.clearAllMocks()
+  sumSquadLivePoints.mockReturnValue(0)
   fetchBootstrapStatic.mockResolvedValue(bootstrap)
   fetchSeasonEntriesForEveryGameweek.mockResolvedValue([
     seasonEntry(1, [
@@ -132,7 +163,7 @@ beforeEach(() => {
 describe("fetchManagerOfTheMonth", () => {
   it("scores the current gameweek with the league table's official total in place of its history row", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 52, 2: 0 }, "kicked off"))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52, 2: 0 } }))
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -142,7 +173,7 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("reads the current gameweek once and scores the squads for that same gameweek", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 0, 2: 0 }, "kicked off"))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 0, 2: 0 } }))
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -152,7 +183,7 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("stops calling the gameweek playing once FPL has settled it, while still scoring it", async () => {
     fetchFpl.mockResolvedValue(game(15, true))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 52, 2: 9 }, "kicked off"))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52, 2: 9 } }))
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -162,7 +193,9 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("fails loudly when a squad's picks did not load and FPL has no official score to fall back on", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 0, 2: 0 }, "kicked off", [1]))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 0, 2: 0 }, missingPicks: [1] }),
+    )
 
     const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -171,7 +204,9 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("scores a squad whose picks did not load from FPL's official total once there is one", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 52, 2: 0 }, "kicked off", [1]))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 52, 2: 0 }, missingPicks: [1] }),
+    )
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -180,7 +215,9 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("ignores FPL's event total before any fixture has kicked off, because it can only belong to the previous gameweek", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 52, 2: 30 }, "before kick-off"))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 52, 2: 30 }, fixtures: "before kick-off" }),
+    )
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -190,7 +227,9 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("fails when the gameweek's live fixtures and player points did not load", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 0, 2: 0 }, "not loaded"))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 0, 2: 0 }, fixtures: "not loaded" }),
+    )
 
     const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -199,7 +238,7 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("fails when a league's managers are missing from the live squads", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 52 }, "kicked off"))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52 } }))
 
     const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -208,7 +247,9 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("uses the live sum, not FPL's event total, while the standings still hold the previous gameweek's total", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 60, 2: 0 }, "kicked off", [], [1]))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 60, 2: 0 }, staleStandings: [1] }),
+    )
 
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
@@ -217,7 +258,7 @@ describe("fetchManagerOfTheMonth", () => {
 
   it("fails when a requested league's managers did not load", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 0, 2: 0 }, "kicked off"))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 0, 2: 0 } }))
 
     const snapshot = fetchManagerOfTheMonth([...LEAGUE_IDS, 18956])
 
@@ -231,6 +272,19 @@ describe("fetchManagerOfTheMonth", () => {
 
     expect(fetchEventSquads).not.toHaveBeenCalled()
     expect(snapshot).toMatchObject({ currentEvent: null, playingEvent: null })
+  })
+
+  it("scores every squad, from its live sum when FPL has no standing row for it", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    sumSquadLivePoints.mockReturnValue(33)
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 52, 2: 0 }, missingStandings: [2] }),
+    )
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(pointsFor(snapshot, 1)).toBe(162)
+    expect(pointsFor(snapshot, 2)).toBe(133)
   })
 
   it("skips the live squads entirely before the season has a current gameweek", async () => {

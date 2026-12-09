@@ -1,6 +1,6 @@
 import { scoringPicks } from "@pbd/lib/fpl/gameweek/toPlay"
 import type { FixtureProgress } from "@pbd/lib/fpl/gameweek/toPlay"
-import type { EntryEventPick, SquadLookups, Standing } from "@pbd/types/fpl.types"
+import type { EntryEventPick, SquadLookups } from "@pbd/types/fpl.types"
 
 export type LivePointsLookups = SquadLookups & {
   pointsByElement: Map<number, number>
@@ -18,14 +18,3 @@ export const sumSquadLivePoints = (
 
 export const gameweekPointsFor = (eventTotal: number, livePoints: number | undefined): number =>
   eventTotal > 0 ? eventTotal : (livePoints ?? 0)
-
-export const gameweekPointsByEntry = (
-  standings: Standing[],
-  livePoints: Record<number, number>,
-): Record<number, number> =>
-  Object.fromEntries(
-    standings.map((standing) => [
-      standing.league_entry,
-      gameweekPointsFor(standing.event_total, livePoints[standing.league_entry]),
-    ]),
-  )

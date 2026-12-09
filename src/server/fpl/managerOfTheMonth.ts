@@ -2,7 +2,7 @@ import "server-only"
 
 import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
 import { isGameweekActive } from "@pbd/lib/fpl/gameweek/gamePhase"
-import { gameweekPointsByEntry, sumSquadLivePoints } from "@pbd/lib/fpl/gameweek/livePoints"
+import { gameweekPointsFor, sumSquadLivePoints } from "@pbd/lib/fpl/gameweek/livePoints"
 import {
   buildManagerOfTheMonth,
   seasonTotalsBefore,
@@ -13,7 +13,7 @@ import { SERVER_TTL, fetchFpl } from "@pbd/server/fpl/client"
 import { fetchEventSquads } from "@pbd/server/fpl/liveSquads"
 import { fetchSeasonEntriesForEveryGameweek } from "@pbd/server/fpl/seasonScores"
 import type { SeasonEntry } from "@pbd/server/fpl/seasonScores"
-import type { FplGame, Standing } from "@pbd/types/fpl.types"
+import type { FplGame } from "@pbd/types/fpl.types"
 import type { EventSquads } from "@pbd/types/liveSquads.types"
 import type { ManagerOfTheMonth } from "@pbd/types/managerOfTheMonth.types"
 import { TRPCError } from "@trpc/server"
@@ -51,10 +51,21 @@ const assertLiveDataLoaded = (squads: EventSquads): void => {
     throw unscorable(squads.event, "its live fixtures and player points did not load")
 }
 
-const assertEverySquadScorable = (squads: EventSquads, standings: Standing[]): void => {
-  const officialTotals = new Map(
-    standings.map((standing) => [standing.league_entry, standing.event_total]),
+const confirmedOfficialTotals = (
+  squads: EventSquads,
+  entries: SeasonEntry[],
+): Map<number, number> =>
+  new Map(
+    withConfirmedEventTotals(
+      squads.leagueDetails.flatMap((details) => details.standings),
+      seasonTotalsBefore(entries, squads.event),
+    ).map((standing) => [standing.league_entry, standing.event_total]),
   )
+
+const assertEverySquadScorable = (
+  squads: EventSquads,
+  officialTotals: Map<number, number>,
+): void => {
   const unscored = squads.squads
     .filter((squad) => !squad.hasPicks && (officialTotals.get(squad.entryApiId) ?? 0) === 0)
     .map((squad) => squad.entryApiId)
@@ -78,13 +89,16 @@ const scoreGameweek = (squads: EventSquads, entries: SeasonEntry[]): Record<numb
   assertLiveDataLoaded(squads)
   if (!squads.fixtures.some((fixture) => fixture.started)) return NOTHING_SCORED_BEFORE_KICK_OFF
 
-  const standings = withConfirmedEventTotals(
-    squads.leagueDetails.flatMap((details) => details.standings),
-    seasonTotalsBefore(entries, squads.event),
-  )
-  assertEverySquadScorable(squads, standings)
+  const officialTotals = confirmedOfficialTotals(squads, entries)
+  assertEverySquadScorable(squads, officialTotals)
+  const livePoints = sumLivePoints(squads)
 
-  return gameweekPointsByEntry(standings, sumLivePoints(squads))
+  return Object.fromEntries(
+    squads.squads.map((squad) => [
+      squad.entryApiId,
+      gameweekPointsFor(officialTotals.get(squad.entryApiId) ?? 0, livePoints[squad.entryApiId]),
+    ]),
+  )
 }
 
 export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<ManagerOfTheMonth> => {

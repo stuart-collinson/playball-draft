@@ -1,12 +1,8 @@
-import {
-  gameweekPointsByEntry,
-  gameweekPointsFor,
-  sumSquadLivePoints,
-} from "@pbd/lib/fpl/gameweek/livePoints"
+import { gameweekPointsFor, sumSquadLivePoints } from "@pbd/lib/fpl/gameweek/livePoints"
 import type { LivePointsLookups } from "@pbd/lib/fpl/gameweek/livePoints"
 import { buildFixtureProgress } from "@pbd/lib/fpl/gameweek/toPlay"
 import type { SquadLookups } from "@pbd/types/fpl.types"
-import type { EntryEventPick, EventLiveFixture, Standing } from "@pbd/types/fpl.types"
+import type { EntryEventPick, EventLiveFixture } from "@pbd/types/fpl.types"
 import { describe, expect, it } from "vitest"
 
 const fixture = (
@@ -157,28 +153,5 @@ describe("gameweekPointsFor", () => {
 
   it("falls back to zero when live points are missing", () => {
     expect(gameweekPointsFor(0, undefined)).toBe(0)
-  })
-})
-
-describe("gameweekPointsByEntry", () => {
-  const standing = (leagueEntry: number, eventTotal: number): Standing => ({
-    event_total: eventTotal,
-    last_rank: 0,
-    league_entry: leagueEntry,
-    rank: 1,
-    rank_sort: 1,
-    total: 0,
-  })
-
-  it("prefers each manager's official gameweek total over the live sum, as the league table does", () => {
-    const points = gameweekPointsByEntry([standing(1, 52), standing(2, 0)], { 1: 49, 2: 14 })
-
-    expect(points).toEqual({ 1: 52, 2: 14 })
-  })
-
-  it("gives a manager with no official or live score zero", () => {
-    const points = gameweekPointsByEntry([standing(3, 0)], {})
-
-    expect(points).toEqual({ 3: 0 })
   })
 })
