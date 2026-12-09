@@ -2,6 +2,7 @@ import "server-only"
 
 import { AsyncLocalStorage } from "node:async_hooks"
 import { TRPCError } from "@trpc/server"
+import { ZodError } from "zod"
 import type { z } from "zod"
 
 type UncachedReads = Map<string, Promise<unknown>>
@@ -142,3 +143,6 @@ export const fetchPremierLeague = <Schema extends z.ZodTypeAny>(
       })
     return parsed.data
   })
+
+export const isUnexpectedShape = (error: unknown): boolean =>
+  error instanceof TRPCError && error.cause instanceof ZodError

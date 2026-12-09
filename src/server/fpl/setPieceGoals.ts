@@ -31,23 +31,30 @@ type SetPieceGoalsReport = MatchCoverage & {
 
 const PREMIER_LEAGUE_REQUESTS_IN_FLIGHT = 12
 
-const LOOKUP_BUDGET_MS = 40_000
+const LOOKUP_DEADLINE_MS = 50_000
+
+const WARNED_FIXTURES_LIMIT = 500
 
 const warnedUncodedFixtures = new Set<string>()
+
+const rememberWarned = (described: string): void => {
+  if (warnedUncodedFixtures.size >= WARNED_FIXTURES_LIMIT) warnedUncodedFixtures.clear()
+  warnedUncodedFixtures.add(described)
+}
 
 const warnUncodedFixtures = (uncoded: ScoringFixture[]): void => {
   const unwarned = [
     ...new Set(uncoded.map(({ element, fixture }) => `element ${element} in fixture ${fixture}`)),
   ].filter((described) => !warnedUncodedFixtures.has(described))
   if (unwarned.length === 0) return
-  for (const described of unwarned) warnedUncodedFixtures.add(described)
+  for (const described of unwarned) rememberWarned(described)
   console.warn(
-    `[premier-league] no Premier League match or player code, so these goals count as open play: ${unwarned.join(", ")}`,
+    `[premier-league] no Premier League match or player code, so their set pieces are missing from the counts: ${unwarned.join(", ")}`,
   )
 }
 
 export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<SetPieceGoalsReport> => {
-  const giveUpAt = Date.now() + LOOKUP_BUDGET_MS
+  const giveUpAt = Date.now() + LOOKUP_DEADLINE_MS
   const season = await fetchSeasonScores(leagueIds)
   const meta = buildMetaLookup(season.entries)
   const weeksByEntry = await fetchSquadWeekStats(season.entries, season.finishedEvents)

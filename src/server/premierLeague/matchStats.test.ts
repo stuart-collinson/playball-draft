@@ -7,19 +7,27 @@ const HOUR_SECONDS = 3600
 const MATCH_PLAYER = { matchCode: 2645204, playerCode: 475168, kickoffTime: "2026-11-01T15:00:00Z" }
 const VALID_BODY = { playerMetadata: { id: "475168" }, stats: { gameStarted: 1, goals: 1 } }
 
-const revalidateRequested = (): unknown => vi.mocked(fetch).mock.calls[0]?.[1]?.next?.revalidate
+const revalidateOfCall = (callIndex: number): unknown =>
+  vi.mocked(fetch).mock.calls[callIndex]?.[1]?.next?.revalidate
+
+const revalidateRequested = (): unknown => revalidateOfCall(0)
+
+const okResponse = (body: unknown) => ({
+  ok: true,
+  status: 200,
+  statusText: "OK",
+  headers: new Headers(),
+  json: async () => body,
+})
 
 const respondWith = (body: unknown): void => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn().mockResolvedValue({
-      ok: true,
-      status: 200,
-      statusText: "OK",
-      headers: new Headers(),
-      json: async () => body,
-    }),
-  )
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(okResponse(body)))
+}
+
+const respondInTurn = (...responses: unknown[]): void => {
+  const fetchMock = vi.fn()
+  for (const response of responses) fetchMock.mockResolvedValueOnce(response)
+  vi.stubGlobal("fetch", fetchMock)
 }
 
 beforeEach(() => {
@@ -101,5 +109,26 @@ describe("fetchSetPieceGoalsInMatch", () => {
     await fetchSetPieceGoalsInMatch({ ...MATCH_PLAYER, kickoffTime: null })
 
     expect(revalidateRequested()).toBe(HOUR_SECONDS)
+  })
+
+  it("re-reads a body that fails the schema straight from the Premier League, skipping the cache", async () => {
+    respondInTurn(
+      okResponse({ playerMetadata: { id: "475168" }, stats: {} }),
+      okResponse({ playerMetadata: { id: "475168" }, stats: { gameStarted: 1, attPenGoal: 1 } }),
+    )
+
+    const goals = await fetchSetPieceGoalsInMatch(MATCH_PLAYER)
+
+    expect(goals).toEqual({ penaltyGoals: 1, freeKickGoals: 0 })
+    expect(revalidateOfCall(1)).toBe(0)
+  })
+
+  it("doesn't ask again when the request itself failed", async () => {
+    respondInTurn({ ...okResponse({}), ok: false, status: 503, statusText: "Service Unavailable" })
+
+    await expect(fetchSetPieceGoalsInMatch(MATCH_PLAYER)).rejects.toMatchObject({
+      code: "BAD_GATEWAY",
+    })
+    expect(fetch).toHaveBeenCalledTimes(1)
   })
 })
