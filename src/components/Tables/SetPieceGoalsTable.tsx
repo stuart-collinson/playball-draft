@@ -9,7 +9,7 @@ import { byMetricsDescending, sharedRankOf } from "@pbd/lib/sort"
 import type { RouterOutput } from "@pbd/types/api.types"
 import type { JSX } from "react"
 
-type Row = RouterOutput["fpl"]["setPieceGoals"][number]
+type Row = RouterOutput["fpl"]["setPieceGoals"]["managers"][number]
 
 type SetPieceVariant = Extract<StatViewSpec, { kind: "setPieceGoals" }>["variant"]
 
@@ -37,7 +37,7 @@ export const SetPieceGoalsTable = ({ leagueIds, variant }: Props): JSX.Element =
   const { data } = useSetPieceGoals({ leagueIds })
   const view = VARIANTS[variant]
 
-  const sorted = [...data].sort(byMetricsDescending([view.headline, ...view.tieBreaks]))
+  const sorted = [...data.managers].sort(byMetricsDescending([view.headline, ...view.tieBreaks]))
   const rankOf = sharedRankOf(sorted, view.headline)
 
   const rows: ManagerStatRow[] = sorted.map((row) => ({
@@ -51,10 +51,17 @@ export const SetPieceGoalsTable = ({ leagueIds, variant }: Props): JSX.Element =
   }))
 
   return (
-    <ManagerStatList
-      rows={rows}
-      emptyTitle="No Gameweek Data Yet"
-      emptyMessage="This fills in once the first gameweek is complete."
-    />
+    <div className="flex flex-col gap-2">
+      {data.unavailableMatches > 0 && (
+        <p className="text-xs text-muted-foreground">
+          {`Premier League stats for ${plural(data.unavailableMatches, "match", "matches")} didn't load, so these counts may be a little low.`}
+        </p>
+      )}
+      <ManagerStatList
+        rows={rows}
+        emptyTitle="No Gameweek Data Yet"
+        emptyMessage="This fills in once the first gameweek is complete."
+      />
+    </div>
   )
 }

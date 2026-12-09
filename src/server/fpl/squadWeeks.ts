@@ -51,8 +51,8 @@ export const fetchSquadWeeks = async (
     fetchBootstrapStatic(),
   ])
   const liveByEvent = new Map(events.map((event, index) => [event, liveResults[index]]))
-  const matchCodeByFixture = new Map(
-    liveResults.flatMap((live) => liveFixtures(live).map((fixture) => [fixture.id, fixture.code])),
+  const matchByFixture = new Map(
+    liveResults.flatMap((live) => liveFixtures(live).map((fixture) => [fixture.id, fixture])),
   )
   const playerCodeByElement = new Map(
     bootstrap.elements.map((element) => [element.id, element.code]),
@@ -89,8 +89,9 @@ export const fetchSquadWeeks = async (
       returns: finalXiReturns(picks, lookupsByEvent.get(result.event)),
       scoringFixtures: creditedGoalFixtures(picks, elementFor).map((goalFixture) => ({
         ...goalFixture,
-        matchCode: matchCodeByFixture.get(goalFixture.fixture) ?? null,
+        matchCode: matchByFixture.get(goalFixture.fixture)?.code ?? null,
         playerCode: playerCodeByElement.get(goalFixture.element) ?? null,
+        kickoffTime: matchByFixture.get(goalFixture.fixture)?.kickoff_time ?? null,
       })),
     })
   }

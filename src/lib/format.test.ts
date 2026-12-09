@@ -23,4 +23,11 @@ describe("plural", () => {
   it("adds an s for zero and for more than one", () => {
     expect([plural(0, "goal"), plural(12, "goal")]).toEqual(["0 goals", "12 goals"])
   })
+
+  it("uses the given plural for words that don't just take an s", () => {
+    expect([plural(1, "match", "matches"), plural(3, "match", "matches")]).toEqual([
+      "1 match",
+      "3 matches",
+    ])
+  })
 })

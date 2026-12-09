@@ -1,5 +1,6 @@
 import type {
   MatchPlayer,
+  MatchPlayerLookup,
   ScoringFixture,
   SeasonSetPieceGoals,
   SetPieceGoals,
@@ -9,8 +10,21 @@ type SetPieceWeek = { starterGoals: number; scoringFixtures: ScoringFixture[] }
 
 export const NO_SET_PIECE_GOALS: SetPieceGoals = { penaltyGoals: 0, freeKickGoals: 0 }
 
-export const toMatchPlayer = ({ matchCode, playerCode }: ScoringFixture): MatchPlayer | null =>
-  matchCode === null || playerCode === null ? null : { matchCode, playerCode }
+export const toMatchPlayer = ({
+  matchCode,
+  playerCode,
+  kickoffTime,
+}: ScoringFixture): MatchPlayer | null =>
+  matchCode === null || playerCode === null ? null : { matchCode, playerCode, kickoffTime }
+
+const failedLookups = (lookups: MatchPlayerLookup[]): MatchPlayerLookup[] =>
+  lookups.filter((lookup) => lookup.goals === null)
+
+export const nothingLoaded = (lookups: MatchPlayerLookup[]): boolean =>
+  lookups.length > 0 && failedLookups(lookups).length === lookups.length
+
+export const unavailableMatchCount = (lookups: MatchPlayerLookup[]): number =>
+  new Set(failedLookups(lookups).map((lookup) => lookup.matchPlayer.matchCode)).size
 
 export const matchPlayerKey = ({ matchCode, playerCode }: MatchPlayer): string =>
   `${matchCode}-${playerCode}`

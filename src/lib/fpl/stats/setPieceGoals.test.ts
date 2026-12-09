@@ -1,11 +1,26 @@
 import {
   matchPlayerKey,
+  nothingLoaded,
   sumSetPieceGoals,
   toMatchPlayer,
+  unavailableMatchCount,
   uniqueMatchPlayers,
 } from "@pbd/lib/fpl/stats/setPieceGoals"
-import type { ScoringFixture, SetPieceGoals } from "@pbd/types/setPieces.types"
+import type {
+  MatchPlayer,
+  MatchPlayerLookup,
+  ScoringFixture,
+  SetPieceGoals,
+} from "@pbd/types/setPieces.types"
 import { describe, expect, it } from "vitest"
+
+const KICKOFF_TIME = "2026-11-29T15:00:00Z"
+
+const matchPlayer = (matchCode: number, playerCode: number): MatchPlayer => ({
+  matchCode,
+  playerCode,
+  kickoffTime: KICKOFF_TIME,
+})
 
 const scoringFixture = (matchCode: number, playerCode: number, goals = 1): ScoringFixture => ({
   element: playerCode,
@@ -13,6 +28,7 @@ const scoringFixture = (matchCode: number, playerCode: number, goals = 1): Scori
   goals,
   matchCode,
   playerCode,
+  kickoffTime: KICKOFF_TIME,
 })
 
 const goalsByKey = new Map<string, SetPieceGoals>([
@@ -74,27 +90,28 @@ describe("sumSetPieceGoals", () => {
 describe("uniqueMatchPlayers", () => {
   it("asks once for a player started by managers in both leagues", () => {
     const result = uniqueMatchPlayers([
-      { matchCode: 100, playerCode: 7 },
-      { matchCode: 100, playerCode: 7 },
-      { matchCode: 200, playerCode: 7 },
+      matchPlayer(100, 7),
+      matchPlayer(100, 7),
+      matchPlayer(200, 7),
     ])
 
-    expect(result).toEqual([
-      { matchCode: 100, playerCode: 7 },
-      { matchCode: 200, playerCode: 7 },
-    ])
+    expect(result).toEqual([matchPlayer(100, 7), matchPlayer(200, 7)])
   })
 })
 
 describe("matchPlayerKey", () => {
   it("keys a player by the match they scored in", () => {
-    expect(matchPlayerKey({ matchCode: 2645241, playerCode: 223094 })).toBe("2645241-223094")
+    expect(matchPlayerKey(matchPlayer(2645241, 223094))).toBe("2645241-223094")
   })
 })
 
 describe("toMatchPlayer", () => {
   it("pairs the Premier League match and player codes of a scoring fixture", () => {
-    expect(toMatchPlayer(scoringFixture(100, 7))).toEqual({ matchCode: 100, playerCode: 7 })
+    expect(toMatchPlayer(scoringFixture(100, 7))).toEqual({
+      matchCode: 100,
+      playerCode: 7,
+      kickoffTime: KICKOFF_TIME,
+    })
   })
 
   it("gives nothing when the fixture has no Premier League match code", () => {
@@ -103,5 +120,36 @@ describe("toMatchPlayer", () => {
 
   it("gives nothing when the player has no Premier League player code", () => {
     expect(toMatchPlayer({ ...scoringFixture(100, 7), playerCode: null })).toBeNull()
+  })
+})
+
+const lookup = (matchCode: number, playerCode: number, loaded: boolean): MatchPlayerLookup => ({
+  matchPlayer: matchPlayer(matchCode, playerCode),
+  goals: loaded ? { penaltyGoals: 0, freeKickGoals: 0 } : null,
+})
+
+describe("unavailableMatchCount", () => {
+  it("counts each match with a failed lookup once, however many of its scorers failed", () => {
+    const lookups = [lookup(100, 7, false), lookup(100, 9, false), lookup(200, 7, false)]
+
+    expect(unavailableMatchCount(lookups)).toBe(2)
+  })
+
+  it("ignores matches whose lookups all loaded", () => {
+    expect(unavailableMatchCount([lookup(100, 7, true), lookup(200, 9, false)])).toBe(1)
+  })
+})
+
+describe("nothingLoaded", () => {
+  it("is true when every lookup failed", () => {
+    expect(nothingLoaded([lookup(100, 7, false), lookup(200, 9, false)])).toBe(true)
+  })
+
+  it("is false when at least one lookup loaded", () => {
+    expect(nothingLoaded([lookup(100, 7, true), lookup(200, 9, false)])).toBe(false)
+  })
+
+  it("is false when there was nothing to look up", () => {
+    expect(nothingLoaded([])).toBe(false)
   })
 })

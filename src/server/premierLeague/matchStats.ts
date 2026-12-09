@@ -6,6 +6,10 @@ import { z } from "zod"
 
 const PREMIER_LEAGUE_API_BASE = "https://sdp-prem-prod.premier-league-prod.pulselive.com/api"
 
+const MS_PER_DAY = 86_400_000
+
+const CORRECTION_WINDOW_DAYS = 7
+
 const goalCount = z.number().int().nonnegative().default(0)
 
 const appearanceCount = z.number().nonnegative().default(0)
@@ -28,12 +32,18 @@ const matchPlayerStatsSchema = (playerCode: number) =>
 const matchPlayerStatsUrl = ({ matchCode, playerCode }: MatchPlayer): string =>
   `${PREMIER_LEAGUE_API_BASE}/v1/matches/${matchCode}/players/${playerCode}/stats`
 
+const isSettled = (kickoffTime: string | null): boolean =>
+  kickoffTime !== null && Date.now() - Date.parse(kickoffTime) > CORRECTION_WINDOW_DAYS * MS_PER_DAY
+
+const revalidateFor = ({ kickoffTime }: MatchPlayer): number =>
+  isSettled(kickoffTime) ? SERVER_TTL.MATCH_PLAYER_STATS : SERVER_TTL.RECENT_MATCH_PLAYER_STATS
+
 export const fetchSetPieceGoalsInMatch = async (
   matchPlayer: MatchPlayer,
 ): Promise<SetPieceGoals> => {
   const { stats } = await fetchPremierLeague(
     matchPlayerStatsUrl(matchPlayer),
-    SERVER_TTL.MATCH_PLAYER_STATS,
+    revalidateFor(matchPlayer),
     matchPlayerStatsSchema(matchPlayer.playerCode),
   )
 
