@@ -64,6 +64,6 @@ export const seasonStatsProcedures = {
   }),
 
   managerOfTheMonth: publicProcedure
-    .input(leagueIdsInput)
+    .input(knownLeagueIdsInput)
     .query(({ input }) => fetchManagerOfTheMonth(input.leagueIds)),
 } satisfies TRPCRouterRecord
