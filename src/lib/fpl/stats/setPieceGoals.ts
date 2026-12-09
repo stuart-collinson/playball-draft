@@ -17,6 +17,17 @@ export const toMatchPlayer = ({
 }: ScoringFixture): MatchPlayer | null =>
   matchCode === null || playerCode === null ? null : { matchCode, playerCode, kickoffTime }
 
+export const lookUpSetPieceGoals =
+  (fetchGoals: (matchPlayer: MatchPlayer) => Promise<SetPieceGoals>, giveUpAt: number) =>
+  async (matchPlayer: MatchPlayer): Promise<MatchPlayerLookup> => {
+    if (Date.now() >= giveUpAt) return { matchPlayer, goals: null }
+    try {
+      return { matchPlayer, goals: await fetchGoals(matchPlayer) }
+    } catch {
+      return { matchPlayer, goals: null }
+    }
+  }
+
 const failedLookups = (lookups: MatchPlayerLookup[]): MatchPlayerLookup[] =>
   lookups.filter((lookup) => lookup.goals === null)
 

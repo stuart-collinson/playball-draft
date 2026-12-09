@@ -3,6 +3,7 @@ import "server-only"
 import { mapWithConcurrency } from "@pbd/lib/async"
 import {
   NO_SET_PIECE_GOALS,
+  lookUpSetPieceGoals,
   matchPlayerKey,
   nothingLoaded,
   sumSetPieceGoals,
@@ -14,13 +15,7 @@ import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores
 import type { SeasonEntryMeta } from "@pbd/server/fpl/seasonScores"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
 import { fetchSetPieceGoalsInMatch } from "@pbd/server/premierLeague/matchStats"
-import type {
-  MatchPlayer,
-  MatchPlayerLookup,
-  ScoringFixture,
-  SeasonSetPieceGoals,
-  SetPieceGoals,
-} from "@pbd/types/setPieces.types"
+import type { ScoringFixture, SeasonSetPieceGoals, SetPieceGoals } from "@pbd/types/setPieces.types"
 import { TRPCError } from "@trpc/server"
 
 type ManagerSetPieceGoals = SeasonEntryMeta & SeasonSetPieceGoals
@@ -31,6 +26,8 @@ type SetPieceGoalsReport = {
 }
 
 const PREMIER_LEAGUE_REQUESTS_IN_FLIGHT = 12
+
+const LOOKUP_BUDGET_MS = 40_000
 
 const warnedUncodedFixtures = new Set<string>()
 
@@ -45,15 +42,8 @@ const warnUncodedFixtures = (uncoded: ScoringFixture[]): void => {
   )
 }
 
-const lookUp = async (matchPlayer: MatchPlayer): Promise<MatchPlayerLookup> => {
-  try {
-    return { matchPlayer, goals: await fetchSetPieceGoalsInMatch(matchPlayer) }
-  } catch {
-    return { matchPlayer, goals: null }
-  }
-}
-
 export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<SetPieceGoalsReport> => {
+  const giveUpAt = Date.now() + LOOKUP_BUDGET_MS
   const season = await fetchSeasonScores(leagueIds)
   const meta = buildMetaLookup(season.entries)
   const weeksByEntry = await fetchSquadWeekStats(season.entries, season.finishedEvents)
@@ -64,7 +54,7 @@ export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<SetPieceG
   const lookups = await mapWithConcurrency(
     uniqueMatchPlayers(scoringFixtures.flatMap((fixture) => toMatchPlayer(fixture) ?? [])),
     PREMIER_LEAGUE_REQUESTS_IN_FLIGHT,
-    lookUp,
+    lookUpSetPieceGoals(fetchSetPieceGoalsInMatch, giveUpAt),
   )
   if (nothingLoaded(lookups))
     throw new TRPCError({

@@ -1,4 +1,5 @@
 import {
+  lookUpSetPieceGoals,
   matchPlayerKey,
   nothingLoaded,
   sumSetPieceGoals,
@@ -12,7 +13,7 @@ import type {
   ScoringFixture,
   SetPieceGoals,
 } from "@pbd/types/setPieces.types"
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 const KICKOFF_TIME = "2026-11-29T15:00:00Z"
 
@@ -151,5 +152,45 @@ describe("nothingLoaded", () => {
 
   it("is false when there was nothing to look up", () => {
     expect(nothingLoaded([])).toBe(false)
+  })
+})
+
+describe("lookUpSetPieceGoals", () => {
+  const NOW = 1_000_000
+  const PENALTY = { penaltyGoals: 1, freeKickGoals: 0 }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("records what the Premier League returned for the player", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW)
+    const lookUp = lookUpSetPieceGoals(async () => PENALTY, NOW + 1)
+
+    const result = await lookUp(matchPlayer(100, 7))
+
+    expect(result).toEqual({ matchPlayer: matchPlayer(100, 7), goals: PENALTY })
+  })
+
+  it("marks the match unavailable when the request fails", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW)
+    const lookUp = lookUpSetPieceGoals(async () => {
+      throw new Error("upstream refused")
+    }, NOW + 1)
+
+    const result = await lookUp(matchPlayer(100, 7))
+
+    expect(result.goals).toBeNull()
+  })
+
+  it("stops asking once the time budget is spent", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW)
+    const fetchGoals = vi.fn(async () => PENALTY)
+    const lookUp = lookUpSetPieceGoals(fetchGoals, NOW)
+
+    const result = await lookUp(matchPlayer(100, 7))
+
+    expect(result.goals).toBeNull()
+    expect(fetchGoals).not.toHaveBeenCalled()
   })
 })
