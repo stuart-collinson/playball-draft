@@ -9,6 +9,8 @@ type UncachedReads = Map<string, Promise<unknown>>
 
 type Upstream = { name: string; logTag: string }
 
+type UpstreamRead = { url: string; revalidate: number; headers: Record<string, string> }
+
 const BROWSER_HEADERS = {
   "User-Agent":
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -16,6 +18,8 @@ const BROWSER_HEADERS = {
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "en-GB,en;q=0.9",
 }
+
+const FRESH_COPY_HEADERS = { ...BROWSER_HEADERS, "Cache-Control": "no-cache" }
 
 const FPL: Upstream = { name: "FPL", logTag: "fpl" }
 
@@ -36,13 +40,12 @@ export const SERVER_TTL = {
   DRAFT_CHOICES: 3600,
   MATCH_PLAYER_STATS: 604800,
   RECENT_MATCH_PLAYER_STATS: 3600,
+  PREMIER_LEAGUE_REREAD: 3600,
 } as const
 
 const CACHE_REPLAY_MAX_MS = 20
 
 const TOO_MANY_REQUESTS_STATUS = 429
-
-const BYPASS_DATA_CACHE = 0
 
 class UpstreamStatusError extends TRPCError {
   readonly status: number
@@ -85,17 +88,16 @@ const cachePolicy = (revalidate: number): RequestInit =>
 
 const timedFetch = async (
   upstream: Upstream,
-  url: string,
-  revalidate: number,
+  { url, revalidate, headers }: UpstreamRead,
 ): Promise<Response> => {
   const startedAt = Date.now()
-  const res = await fetch(url, { headers: BROWSER_HEADERS, ...cachePolicy(revalidate) })
+  const res = await fetch(url, { headers, ...cachePolicy(revalidate) })
   logEdgeHeaders(upstream, url, res, Date.now() - startedAt)
   return res
 }
 
-const readJson = async (upstream: Upstream, url: string, revalidate: number): Promise<unknown> => {
-  const res = await timedFetch(upstream, url, revalidate)
+const readJson = async (upstream: Upstream, read: UpstreamRead): Promise<unknown> => {
+  const res = await timedFetch(upstream, read)
   if (!res.ok) throw new UpstreamStatusError(upstream, res)
   return res.json()
 }
@@ -103,24 +105,22 @@ const readJson = async (upstream: Upstream, url: string, revalidate: number): Pr
 const readOncePerScope = async (
   upstream: Upstream,
   reads: UncachedReads,
-  url: string,
-  revalidate: number,
+  read: UpstreamRead,
 ): Promise<unknown> => {
-  const read = reads.get(url) ?? readJson(upstream, url, revalidate)
-  reads.set(url, read)
-  return structuredClone(await read)
+  const pending = reads.get(read.url) ?? readJson(upstream, read)
+  reads.set(read.url, pending)
+  return structuredClone(await pending)
 }
 
 const readParsed = async <T>(
   upstream: Upstream,
-  url: string,
-  revalidate: number,
+  read: UpstreamRead,
   parse: (body: unknown) => T,
 ): Promise<T> => {
   const reads = uncachedReads.getStore()
   const body = reads
-    ? await readOncePerScope(upstream, reads, url, revalidate)
-    : await readJson(upstream, url, revalidate)
+    ? await readOncePerScope(upstream, reads, read)
+    : await readJson(upstream, read)
   return parse(body)
 }
 
@@ -130,20 +130,19 @@ const logFailure = (upstream: Upstream, url: string, error: unknown): void => {
 
 const fetchFrom = async <T>(
   upstream: Upstream,
-  url: string,
-  revalidate: number,
+  read: UpstreamRead,
   parse: (body: unknown) => T,
 ): Promise<T> => {
   try {
-    return await readParsed(upstream, url, revalidate, parse)
+    return await readParsed(upstream, read, parse)
   } catch (error) {
-    logFailure(upstream, url, error)
+    logFailure(upstream, read.url, error)
     throw error
   }
 }
 
 export const fetchFpl = <T>(url: string, revalidate: number): Promise<T> =>
-  fetchFrom(FPL, url, revalidate, (body) => body as T)
+  fetchFrom(FPL, { url, revalidate, headers: BROWSER_HEADERS }, (body) => body as T)
 
 export const fetchFplSafe = async <T>(url: string, revalidate: number): Promise<T | null> => {
   try {
@@ -169,7 +168,7 @@ const parseAgainst =
 const isUnexpectedShape = (error: unknown): boolean =>
   error instanceof TRPCError && error.cause instanceof ZodError
 
-const canReadAgainUncached = (error: unknown): boolean =>
+const shouldAskForFreshCopy = (error: unknown): boolean =>
   isUnexpectedShape(error) && !uncachedReads.getStore()
 
 export const isRateLimited = (error: unknown): boolean =>
@@ -182,15 +181,23 @@ export const fetchPremierLeague = async <Schema extends z.ZodTypeAny>(
 ): Promise<z.infer<Schema>> => {
   const parse = parseAgainst(schema)
   try {
-    return await readParsed(PREMIER_LEAGUE, url, revalidate, parse)
+    return await readParsed(PREMIER_LEAGUE, { url, revalidate, headers: BROWSER_HEADERS }, parse)
   } catch (error) {
-    if (!canReadAgainUncached(error)) {
+    if (!shouldAskForFreshCopy(error)) {
       logFailure(PREMIER_LEAGUE, url, error)
       throw error
     }
     console.warn(
-      `[${PREMIER_LEAGUE.logTag}] ${url} came back in an unexpected shape, so it is read again past the cache: ${describeFailure(error)}`,
+      `[${PREMIER_LEAGUE.logTag}] ${url} came back in an unexpected shape, so a fresh copy is asked for: ${describeFailure(error)}`,
     )
-    return fetchFrom(PREMIER_LEAGUE, url, BYPASS_DATA_CACHE, parse)
+    return fetchFrom(
+      PREMIER_LEAGUE,
+      {
+        url,
+        revalidate: Math.min(revalidate, SERVER_TTL.PREMIER_LEAGUE_REREAD),
+        headers: FRESH_COPY_HEADERS,
+      },
+      parse,
+    )
   }
 }

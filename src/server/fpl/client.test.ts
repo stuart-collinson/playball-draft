@@ -11,6 +11,8 @@ import { z } from "zod"
 
 const GAME_URL = FPL_ENDPOINTS.game()
 const REVALIDATE_SECONDS = 5
+const HOUR_SECONDS = 3600
+const WEEK_SECONDS = 604800
 const NETWORK_FETCH_MS = 100
 const MATCH_STATS_URL = "https://example.test/api/v1/matches/1/players/2/stats"
 const goalsSchema = z.object({ stats: z.object({ attPenGoal: z.number().default(0) }) })
@@ -42,8 +44,13 @@ const respondInTurn = (...bodies: unknown[]): void => {
   vi.stubGlobal("fetch", fetchMock)
 }
 
-const revalidateOfCall = (callIndex: number): unknown =>
-  vi.mocked(fetch).mock.calls[callIndex]?.[1]?.next?.revalidate
+const requestOfCall = (callIndex: number): RequestInit =>
+  vi.mocked(fetch).mock.calls[callIndex]?.[1] ?? {}
+
+const revalidateOfCall = (callIndex: number): unknown => requestOfCall(callIndex).next?.revalidate
+
+const cacheControlOfCall = (callIndex: number): unknown =>
+  (requestOfCall(callIndex).headers as Record<string, string> | undefined)?.["Cache-Control"]
 
 const rejectionOf = async (pending: Promise<unknown>): Promise<unknown> =>
   pending.then(
@@ -247,15 +254,33 @@ describe("Premier League fetch", () => {
     expect(error).toHaveBeenCalledTimes(1)
   })
 
-  it("reads a body that fails its schema again past the cache, warning rather than erroring", async () => {
+  it("asks for a fresh copy of a body that fails its schema, warning rather than erroring", async () => {
     respondInTurn({ stats: { attPenGoal: "one" } }, { stats: { attPenGoal: 1 } })
 
     const result = await fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema)
 
     expect(result).toEqual({ stats: { attPenGoal: 1 } })
-    expect(revalidateOfCall(1)).toBe(0)
+    expect(cacheControlOfCall(0)).toBeUndefined()
+    expect(cacheControlOfCall(1)).toBe("no-cache")
     expect(warn).toHaveBeenCalledTimes(1)
     expect(error).not.toHaveBeenCalled()
+  })
+
+  it("keeps the fresh copy for an hour at most, so a bad cached body costs one extra request an hour", async () => {
+    respondInTurn({ stats: { attPenGoal: "one" } }, { stats: { attPenGoal: 1 } })
+
+    await fetchPremierLeague(MATCH_STATS_URL, WEEK_SECONDS, goalsSchema)
+
+    expect(revalidateOfCall(0)).toBe(WEEK_SECONDS)
+    expect(revalidateOfCall(1)).toBe(HOUR_SECONDS)
+  })
+
+  it("keeps the fresh copy no longer than the caller asked for", async () => {
+    respondInTurn({ stats: { attPenGoal: "one" } }, { stats: { attPenGoal: 1 } })
+
+    await fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema)
+
+    expect(revalidateOfCall(1)).toBe(REVALIDATE_SECONDS)
   })
 
   it("doesn't ask again when the request itself failed", async () => {
