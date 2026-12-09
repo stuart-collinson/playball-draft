@@ -18,37 +18,27 @@ import type { EventSquads } from "@pbd/types/liveSquads.types"
 import type { ManagerOfTheMonth } from "@pbd/types/managerOfTheMonth.types"
 import { TRPCError } from "@trpc/server"
 
-const NOTHING_SCORED_BEFORE_KICK_OFF: Record<number, number> = {}
+type GameweekPoints = Record<number, number>
 
-const snapshotError = (reason: string): TRPCError =>
-  new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `Manager of the Month ${reason}` })
+const NOTHING_SCORED_BEFORE_KICK_OFF: GameweekPoints = {}
 
-const unscorable = (event: number, reason: string): TRPCError =>
-  snapshotError(`cannot score GW${event}: ${reason}`)
+const NO_CURRENT_GAMEWEEK: GameweekPoints = {}
 
 const assertEveryLeagueLoaded = (leagueIds: number[], entries: SeasonEntry[]): void => {
   const loaded = new Set(entries.map((entry) => entry.leagueId))
   const missing = leagueIds.filter((leagueId) => !loaded.has(leagueId))
   if (missing.length > 0)
-    throw snapshotError(`cannot rank leagues ${missing.join(", ")}: their managers did not load`)
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: `Manager of the Month cannot rank leagues ${missing.join(", ")}: their managers did not load`,
+    })
 }
 
-const assertSameManagers = (entries: SeasonEntry[], squads: EventSquads): void => {
-  const historyIds = new Set(entries.map((entry) => entry.entryApiId))
+const isSameManagers = (entries: SeasonEntry[], squads: EventSquads): boolean => {
   const squadIds = new Set(squads.squads.map((squad) => squad.entryApiId))
-  const unmatched = [...historyIds, ...squadIds].filter(
-    (entryApiId) => !historyIds.has(entryApiId) || !squadIds.has(entryApiId),
+  return (
+    entries.length === squadIds.size && entries.every((entry) => squadIds.has(entry.entryApiId))
   )
-  if (unmatched.length > 0)
-    throw unscorable(
-      squads.event,
-      `the season history and the live squads disagree on league entries ${unmatched.join(", ")}, so a league did not load`,
-    )
-}
-
-const assertLiveDataLoaded = (squads: EventSquads): void => {
-  if (squads.fixtures.length === 0)
-    throw unscorable(squads.event, "its live fixtures and player points did not load")
 }
 
 const confirmedOfficialTotals = (
@@ -62,20 +52,8 @@ const confirmedOfficialTotals = (
     ).map((standing) => [standing.league_entry, standing.event_total]),
   )
 
-const assertEverySquadScorable = (
-  squads: EventSquads,
-  officialTotals: Map<number, number>,
-): void => {
-  const unscored = squads.squads
-    .filter((squad) => !squad.hasPicks && (officialTotals.get(squad.entryApiId) ?? 0) === 0)
-    .map((squad) => squad.entryApiId)
-
-  if (unscored.length > 0)
-    throw unscorable(
-      squads.event,
-      `picks did not load for league entries ${unscored.join(", ")} and FPL has no official score for them yet`,
-    )
-}
+const isEverySquadScorable = (squads: EventSquads, officialTotals: Map<number, number>): boolean =>
+  squads.squads.every((squad) => squad.hasPicks || (officialTotals.get(squad.entryApiId) ?? 0) > 0)
 
 const sumLivePoints = (squads: EventSquads): Record<number, number> =>
   Object.fromEntries(
@@ -85,12 +63,13 @@ const sumLivePoints = (squads: EventSquads): Record<number, number> =>
     ]),
   )
 
-const scoreGameweek = (squads: EventSquads, entries: SeasonEntry[]): Record<number, number> => {
-  assertLiveDataLoaded(squads)
+const scoreGameweek = (squads: EventSquads, entries: SeasonEntry[]): GameweekPoints | null => {
+  if (squads.fixtures.length === 0) return null
   if (!squads.fixtures.some((fixture) => fixture.started)) return NOTHING_SCORED_BEFORE_KICK_OFF
+  if (!isSameManagers(entries, squads)) return null
 
   const officialTotals = confirmedOfficialTotals(squads, entries)
-  assertEverySquadScorable(squads, officialTotals)
+  if (!isEverySquadScorable(squads, officialTotals)) return null
   const livePoints = sumLivePoints(squads)
 
   return Object.fromEntries(
@@ -110,13 +89,16 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
   assertEveryLeagueLoaded(leagueIds, entries)
   const currentEvent = game.current_event || null
   const squads = currentEvent === null ? null : await fetchEventSquads(leagueIds, currentEvent)
-  if (squads) assertSameManagers(entries, squads)
+  const currentGameweekPoints = squads ? scoreGameweek(squads, entries) : NO_CURRENT_GAMEWEEK
+  const isScored = currentGameweekPoints !== null
 
   return buildManagerOfTheMonth({
     currentEvent,
-    playingEvent: squads && isGameweekActive(game, squads.fixtures) ? currentEvent : null,
+    playingEvent:
+      squads && isScored && isGameweekActive(game, squads.fixtures) ? currentEvent : null,
+    unscoredEvent: isScored ? null : currentEvent,
     gameweeks: bootstrap.events.data,
     entries,
-    currentGameweekPoints: squads ? scoreGameweek(squads, entries) : {},
+    currentGameweekPoints: currentGameweekPoints ?? NO_CURRENT_GAMEWEEK,
   })
 }

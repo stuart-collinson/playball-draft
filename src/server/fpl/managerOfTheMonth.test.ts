@@ -39,6 +39,8 @@ vi.mock("@pbd/lib/fpl/gameweek/livePoints", async (importOriginal) => ({
 
 const LEAGUE_IDS = [4683]
 
+const NOVEMBER = "2026-11"
+
 const DECEMBER = "2026-12"
 
 const game = (currentEvent: number | null, finished: boolean): FplGame => ({
@@ -56,6 +58,18 @@ const bootstrap = {
     next: 16,
     data: [
       { id: 13, deadline_time: "2026-12-01T18:30:00Z" },
+      { id: 14, deadline_time: "2026-12-05T11:00:00Z" },
+      { id: 15, deadline_time: "2026-12-12T13:30:00Z" },
+    ],
+  },
+} as unknown as BootstrapStaticResponse
+
+const BOOTSTRAP_WITH_NOVEMBER = {
+  events: {
+    current: 15,
+    next: 16,
+    data: [
+      { id: 13, deadline_time: "2026-11-28T13:30:00Z" },
       { id: 14, deadline_time: "2026-12-05T11:00:00Z" },
       { id: 15, deadline_time: "2026-12-12T13:30:00Z" },
     ],
@@ -138,6 +152,8 @@ const squadsFor = ({
   } as unknown as EventSquads
 }
 
+const GW15_UNSCORED = { currentEvent: 15, playingEvent: null, unscoredEvent: 15 }
+
 const pointsFor = (
   snapshot: Awaited<ReturnType<typeof fetchManagerOfTheMonth>>,
   entryApiId: number,
@@ -178,7 +194,7 @@ describe("fetchManagerOfTheMonth", () => {
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
     expect(fetchEventSquads).toHaveBeenCalledWith(LEAGUE_IDS, 15)
-    expect(snapshot).toMatchObject({ currentEvent: 15, playingEvent: 15 })
+    expect(snapshot).toMatchObject({ currentEvent: 15, playingEvent: 15, unscoredEvent: null })
   })
 
   it("stops calling the gameweek playing once FPL has settled it, while still scoring it", async () => {
@@ -191,15 +207,17 @@ describe("fetchManagerOfTheMonth", () => {
     expect(pointsFor(snapshot, 1)).toBe(162)
   })
 
-  it("fails loudly when a squad's picks did not load and FPL has no official score to fall back on", async () => {
+  it("leaves the gameweek unscored, rather than scoring anyone on 0, when a squad's picks did not load and FPL has no official score yet", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
+    sumSquadLivePoints.mockReturnValue(20)
     fetchEventSquads.mockResolvedValue(
       squadsFor({ eventTotals: { 1: 0, 2: 0 }, missingPicks: [1] }),
     )
 
-    const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
-    await expect(snapshot).rejects.toThrow("picks did not load for league entries 1")
+    expect(snapshot).toMatchObject(GW15_UNSCORED)
+    expect(pointsFor(snapshot, 2)).toBe(100)
   })
 
   it("scores a squad whose picks did not load from FPL's official total once there is one", async () => {
@@ -225,24 +243,38 @@ describe("fetchManagerOfTheMonth", () => {
     expect(pointsFor(snapshot, 2)).toBe(100)
   })
 
-  it("fails when the gameweek's live fixtures and player points did not load", async () => {
+  it("leaves the gameweek unscored when its live fixtures and player points did not load", async () => {
     fetchFpl.mockResolvedValue(game(15, false))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 52, 2: 30 }, fixtures: "not loaded" }),
+    )
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot).toMatchObject(GW15_UNSCORED)
+    expect(pointsFor(snapshot, 1)).toBe(110)
+  })
+
+  it("leaves the gameweek unscored when a league's managers are missing from the live squads", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52 } }))
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot).toMatchObject(GW15_UNSCORED)
+    expect(pointsFor(snapshot, 1)).toBe(110)
+  })
+
+  it("still ranks every finished month when the current gameweek cannot be scored", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    fetchBootstrapStatic.mockResolvedValue(BOOTSTRAP_WITH_NOVEMBER)
     fetchEventSquads.mockResolvedValue(
       squadsFor({ eventTotals: { 1: 0, 2: 0 }, fixtures: "not loaded" }),
     )
 
-    const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
-    await expect(snapshot).rejects.toThrow("live fixtures and player points did not load")
-  })
-
-  it("fails when a league's managers are missing from the live squads", async () => {
-    fetchFpl.mockResolvedValue(game(15, false))
-    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52 } }))
-
-    const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
-
-    await expect(snapshot).rejects.toThrow("disagree on league entries 2")
+    expect(snapshot.managers.map((manager) => manager.pointsByMonth[NOVEMBER])).toEqual([50, 70])
   })
 
   it("uses the live sum, not FPL's event total, while the standings still hold the previous gameweek's total", async () => {

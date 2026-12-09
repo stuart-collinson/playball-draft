@@ -15,6 +15,7 @@ type SeasonEntryRows = SeasonEntryMeta & { rows: ScoredGameweek[] }
 type ManagerOfTheMonthInput = {
   currentEvent: number | null
   playingEvent: number | null
+  unscoredEvent: number | null
   gameweeks: DatedGameweek[]
   entries: SeasonEntryRows[]
   currentGameweekPoints: Record<number, number>
@@ -137,6 +138,7 @@ const scoredThroughCurrentGameweek = (
 export const buildManagerOfTheMonth = ({
   currentEvent,
   playingEvent,
+  unscoredEvent,
   gameweeks,
   entries,
   currentGameweekPoints,
@@ -146,6 +148,7 @@ export const buildManagerOfTheMonth = ({
   return {
     currentEvent,
     playingEvent,
+    unscoredEvent,
     months,
     managers: entries.map(({ entryApiId, leagueId, managerName, teamName, rows }) => ({
       entryApiId,
@@ -159,6 +162,16 @@ export const buildManagerOfTheMonth = ({
     })),
   }
 }
+
+export const keepLastScoredGameweek = (
+  previous: ManagerOfTheMonth | undefined,
+  next: ManagerOfTheMonth,
+): ManagerOfTheMonth =>
+  previous?.unscoredEvent === null &&
+  next.unscoredEvent !== null &&
+  previous.currentEvent === next.unscoredEvent
+    ? previous
+    : next
 
 export const rankMonth = (managers: ManagerMonthPoints[], monthKey: string): MonthStanding[] => {
   const scored = managers

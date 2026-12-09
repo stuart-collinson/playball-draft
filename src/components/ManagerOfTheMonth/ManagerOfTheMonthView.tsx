@@ -33,6 +33,10 @@ export const ManagerOfTheMonthView = ({ leagueIds }: Props): JSX.Element => {
     data.playingEvent !== null && month.events.includes(data.playingEvent)
       ? data.playingEvent
       : null
+  const unscoredEvent =
+    data.unscoredEvent !== null && month.events.includes(data.unscoredEvent)
+      ? data.unscoredEvent
+      : null
 
   const selectMonth = (monthKey: string): void => {
     const params = new URLSearchParams(searchParams.toString())
@@ -48,6 +52,11 @@ export const ManagerOfTheMonthView = ({ leagueIds }: Props): JSX.Element => {
         playingEvent={playingEvent}
         onSelect={selectMonth}
       />
+      {unscoredEvent !== null && (
+        <p className="text-xs text-muted-foreground">
+          {`GW${unscoredEvent} points didn't load from FPL, so they aren't counted yet. They'll be added on the next refresh.`}
+        </p>
+      )}
       <MonthStandings managers={data.managers} monthKey={month.key} />
     </div>
   )

@@ -2,6 +2,7 @@ import {
   buildManagerOfTheMonth,
   gameweekRangeLabel,
   groupGameweeksByMonth,
+  keepLastScoredGameweek,
   rankMonth,
   resolveMonth,
   seasonTotalsBefore,
@@ -10,7 +11,11 @@ import {
   withConfirmedEventTotals,
 } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import type { Standing } from "@pbd/types/fpl.types"
-import type { GameweekMonth, ManagerMonthPoints } from "@pbd/types/managerOfTheMonth.types"
+import type {
+  GameweekMonth,
+  ManagerMonthPoints,
+  ManagerOfTheMonth,
+} from "@pbd/types/managerOfTheMonth.types"
 import { describe, expect, it } from "vitest"
 
 const SEASON_DEADLINES = [
@@ -110,6 +115,7 @@ describe("buildManagerOfTheMonth", () => {
     const snapshot = buildManagerOfTheMonth({
       currentEvent: 15,
       playingEvent: 15,
+      unscoredEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [
         entry(1, [
@@ -128,6 +134,7 @@ describe("buildManagerOfTheMonth", () => {
     const snapshot = buildManagerOfTheMonth({
       currentEvent: 15,
       playingEvent: null,
+      unscoredEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [
         entry(1, [
@@ -145,6 +152,7 @@ describe("buildManagerOfTheMonth", () => {
     const snapshot = buildManagerOfTheMonth({
       currentEvent: 18,
       playingEvent: null,
+      unscoredEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [
         entry(1, [
@@ -162,6 +170,7 @@ describe("buildManagerOfTheMonth", () => {
     const snapshot = buildManagerOfTheMonth({
       currentEvent: 15,
       playingEvent: 15,
+      unscoredEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [entry(2, [{ event: 13, points: 50 }])],
       currentGameweekPoints: { 1: 25 },
@@ -174,6 +183,7 @@ describe("buildManagerOfTheMonth", () => {
     const snapshot = buildManagerOfTheMonth({
       currentEvent: null,
       playingEvent: null,
+      unscoredEvent: null,
       gameweeks: SEASON_DEADLINES,
       entries: [entry(1, [])],
       currentGameweekPoints: {},
@@ -300,6 +310,48 @@ describe("gameweekRangeLabel", () => {
 
   it("shows a single gameweek on its own", () => {
     expect(gameweekRangeLabel({ key: "2027-01", label: "January", events: [19] })).toBe("GW19")
+  })
+})
+
+describe("keepLastScoredGameweek", () => {
+  const snapshot = (currentEvent: number, unscoredEvent: number | null): ManagerOfTheMonth => ({
+    currentEvent,
+    playingEvent: unscoredEvent === null ? currentEvent : null,
+    unscoredEvent,
+    months: [],
+    managers: [],
+  })
+
+  it("keeps the last snapshot when a refresh could not score the gameweek it had scored", () => {
+    const previous = snapshot(15, null)
+
+    const kept = keepLastScoredGameweek(previous, snapshot(15, 15))
+
+    expect(kept).toBe(previous)
+  })
+
+  it("takes a refresh that scored the gameweek", () => {
+    const next = snapshot(15, null)
+
+    const kept = keepLastScoredGameweek(snapshot(15, null), next)
+
+    expect(kept).toBe(next)
+  })
+
+  it("takes an unscored refresh once the season has moved on to a new gameweek", () => {
+    const next = snapshot(16, 16)
+
+    const kept = keepLastScoredGameweek(snapshot(15, null), next)
+
+    expect(kept).toBe(next)
+  })
+
+  it("takes the first snapshot as it is, scored or not", () => {
+    const next = snapshot(15, 15)
+
+    const kept = keepLastScoredGameweek(undefined, next)
+
+    expect(kept).toBe(next)
   })
 })
 
