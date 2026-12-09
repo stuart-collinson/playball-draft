@@ -66,6 +66,7 @@ const squadsFor = (
   event: number,
   eventTotals: Record<number, number>,
   fixturesStarted: boolean,
+  missingPicks: number[] = [],
 ): EventSquads =>
   ({
     event,
@@ -75,7 +76,7 @@ const squadsFor = (
     squads: Object.keys(eventTotals).map((entryApiId) => ({
       entryApiId: Number(entryApiId),
       picks: [],
-      hasPicks: false,
+      hasPicks: !missingPicks.includes(Number(entryApiId)),
     })),
     leagueDetails: [
       {
@@ -136,6 +137,24 @@ describe("fetchManagerOfTheMonth", () => {
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
     expect(snapshot.playingEvent).toBeNull()
+    expect(pointsFor(snapshot, 1)).toBe(162)
+  })
+
+  it("fails loudly when a squad's picks did not load and FPL has no official score to fall back on", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 0, 2: 0 }, true, [1]))
+
+    const snapshot = fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    await expect(snapshot).rejects.toThrow("picks did not load for league entries 1")
+  })
+
+  it("scores a squad whose picks did not load from FPL's official total once there is one", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    fetchEventSquads.mockResolvedValue(squadsFor(15, { 1: 52, 2: 0 }, true, [1]))
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
     expect(pointsFor(snapshot, 1)).toBe(162)
   })
 
