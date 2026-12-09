@@ -1,4 +1,4 @@
-import { byMetricsDescending } from "@pbd/lib/sort"
+import { byMetricsDescending, sharedRankOf } from "@pbd/lib/sort"
 import { describe, expect, it } from "vitest"
 
 type Manager = { name: string; reds: number; yellows: number }
@@ -40,5 +40,20 @@ describe("byMetricsDescending", () => {
     const sorted = [...managers].sort(byReds)
 
     expect(sorted.map((manager) => manager.name)).toEqual(["first", "second"])
+  })
+})
+
+describe("sharedRankOf", () => {
+  it("gives managers level on the metric the same rank and skips past the tie", () => {
+    const sorted = [
+      { name: "hot", reds: 2, yellows: 1 },
+      { name: "rash", reds: 1, yellows: 6 },
+      { name: "tidy", reds: 1, yellows: 2 },
+      { name: "calm", reds: 0, yellows: 9 },
+    ]
+
+    const rankOf = sharedRankOf(sorted, (manager) => manager.reds)
+
+    expect(sorted.map(rankOf)).toEqual([1, 2, 2, 4])
   })
 })

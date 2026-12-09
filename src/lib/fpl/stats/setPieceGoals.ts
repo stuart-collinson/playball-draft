@@ -7,6 +7,11 @@ import type {
 
 type SetPieceWeek = { starterGoals: number; scoringFixtures: ScoringFixture[] }
 
+export const NO_SET_PIECE_GOALS: SetPieceGoals = { penaltyGoals: 0, freeKickGoals: 0 }
+
+export const toMatchPlayer = ({ matchCode, playerCode }: ScoringFixture): MatchPlayer | null =>
+  matchCode === null || playerCode === null ? null : { matchCode, playerCode }
+
 export const matchPlayerKey = ({ matchCode, playerCode }: MatchPlayer): string =>
   `${matchCode}-${playerCode}`
 

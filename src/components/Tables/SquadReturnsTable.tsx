@@ -5,7 +5,7 @@ import type { ManagerStatRow } from "@pbd/components/Tables/ManagerStatList"
 import { useSquadReturns } from "@pbd/hooks/fpl/useSquadReturns"
 import type { StatViewSpec } from "@pbd/lib/constants/Stats"
 import { fmtPts, fmtSigned, plural } from "@pbd/lib/format"
-import { byMetricsDescending } from "@pbd/lib/sort"
+import { byMetricsDescending, sharedRankOf } from "@pbd/lib/sort"
 import type { RouterOutput } from "@pbd/types/api.types"
 import type { JSX } from "react"
 
@@ -97,17 +97,18 @@ export const SquadReturnsTable = ({ leagueIds, variant }: Props): JSX.Element =>
   const { data } = useSquadReturns({ leagueIds })
   const view = VARIANTS[variant]
 
-  const rows: ManagerStatRow[] = [...data]
-    .sort(byMetricsDescending([view.headline, ...view.tieBreaks]))
-    .map((row, index) => ({
-      rank: index + 1,
-      entryApiId: row.entryApiId,
-      leagueId: row.leagueId,
-      managerName: row.managerName,
-      teamName: row.teamName,
-      primary: { value: fmtPts(view.headline(row)), label: view.label },
-      detail: view.detail?.(row),
-    }))
+  const sorted = [...data].sort(byMetricsDescending([view.headline, ...view.tieBreaks]))
+  const rankOf = sharedRankOf(sorted, view.headline)
+
+  const rows: ManagerStatRow[] = sorted.map((row) => ({
+    rank: rankOf(row),
+    entryApiId: row.entryApiId,
+    leagueId: row.leagueId,
+    managerName: row.managerName,
+    teamName: row.teamName,
+    primary: { value: fmtPts(view.headline(row)), label: view.label },
+    detail: view.detail?.(row),
+  }))
 
   return (
     <ManagerStatList

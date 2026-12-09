@@ -28,7 +28,7 @@ const FPL_ERROR_MESSAGE = "Fantasy Premier League didn't return the data behind 
 const DATABASE_ERROR_MESSAGE = "The streaks didn't load. Give it another go."
 
 const MATCH_STATS_ERROR_MESSAGE =
-  "The Premier League's match stats behind this stat didn't load. Give it another go."
+  "This stat needs Fantasy Premier League and the Premier League's match stats, and one of them didn't load. Give it another go."
 
 type PageProps = {
   params: Promise<{ league: string; stat: string }>

@@ -7,3 +7,8 @@ export const byMetricsDescending =
     }
     return 0
   }
+
+export const sharedRankOf =
+  <T>(sorted: readonly T[], metric: (item: T) => number): ((item: T) => number) =>
+  (item) =>
+    sorted.findIndex((peer) => metric(peer) === metric(item)) + 1

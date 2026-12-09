@@ -1,6 +1,7 @@
 import {
   matchPlayerKey,
   sumSetPieceGoals,
+  toMatchPlayer,
   uniqueMatchPlayers,
 } from "@pbd/lib/fpl/stats/setPieceGoals"
 import type { ScoringFixture, SetPieceGoals } from "@pbd/types/setPieces.types"
@@ -79,5 +80,19 @@ describe("uniqueMatchPlayers", () => {
 describe("matchPlayerKey", () => {
   it("keys a player by the match they scored in", () => {
     expect(matchPlayerKey({ matchCode: 2645241, playerCode: 223094 })).toBe("2645241-223094")
+  })
+})
+
+describe("toMatchPlayer", () => {
+  it("pairs the Premier League match and player codes of a scoring fixture", () => {
+    expect(toMatchPlayer(scoringFixture(100, 7))).toEqual({ matchCode: 100, playerCode: 7 })
+  })
+
+  it("gives nothing when the fixture has no Premier League match code", () => {
+    expect(toMatchPlayer({ ...scoringFixture(100, 7), matchCode: null })).toBeNull()
+  })
+
+  it("gives nothing when the player has no Premier League player code", () => {
+    expect(toMatchPlayer({ ...scoringFixture(100, 7), playerCode: null })).toBeNull()
   })
 })
