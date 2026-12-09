@@ -26,13 +26,13 @@ describe("computePairwiseGrids", () => {
     expect(grid.cells[0]?.[0]).toMatchObject({ wins: 0, draws: 0, losses: 0 })
   })
 
-  it("tracks the points margin between each pair", () => {
-    const grid = gridFor(10, [entry(1, 10, [60, 40]), entry(2, 10, [50, 50])])
+  it("tracks the points margin between each pair from each side's point of view", () => {
+    const grid = gridFor(10, [entry(1, 10, [60, 50]), entry(2, 10, [50, 50])])
     const oneIndex = grid.order.indexOf(1)
     const twoIndex = grid.order.indexOf(2)
 
-    expect(grid.cells[oneIndex]?.[twoIndex]?.margin).toBe(0)
-    expect(grid.cells[twoIndex]?.[oneIndex]?.margin).toBe(0)
+    expect(grid.cells[oneIndex]?.[twoIndex]?.margin).toBe(10)
+    expect(grid.cells[twoIndex]?.[oneIndex]?.margin).toBe(-10)
   })
 
   it("records identical scores as a draw for both sides", () => {
