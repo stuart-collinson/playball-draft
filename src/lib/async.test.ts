@@ -1,5 +1,5 @@
-import { mapWithConcurrency } from "@pbd/lib/async"
-import { describe, expect, it } from "vitest"
+import { mapWithConcurrency, settleBy } from "@pbd/lib/async"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 const settleAfter = <Value>(milliseconds: number, value: Value): Promise<Value> =>
   new Promise((resolve) => setTimeout(() => resolve(value), milliseconds))
@@ -54,5 +54,32 @@ describe("mapWithConcurrency", () => {
 
     expect(results).toEqual([])
     expect(calls).toBe(0)
+  })
+})
+
+describe("settleBy", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("returns the work's result when it finishes before the deadline", async () => {
+    const result = await settleBy(Promise.resolve("loaded"), 1000, "late")
+
+    expect(result).toBe("loaded")
+  })
+
+  it("returns the fallback when the work is still running at the deadline", async () => {
+    vi.useFakeTimers()
+    const pending = settleBy(new Promise(() => {}), 1000, "late")
+
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(await pending).toBe("late")
+  })
+
+  it("passes on a failure that lands before the deadline", async () => {
+    const outcome = settleBy(Promise.reject(new Error("upstream refused")), 1000, "late")
+
+    await expect(outcome).rejects.toThrow("upstream refused")
   })
 })

@@ -54,7 +54,7 @@ export const SetPieceGoalsTable = ({ leagueIds, variant }: Props): JSX.Element =
     <div className="flex flex-col gap-2">
       {data.unavailableMatches > 0 && (
         <p className="text-xs text-muted-foreground">
-          {`Premier League stats for ${plural(data.unavailableMatches, "match", "matches")} didn't load, so these counts may be a little low.`}
+          {`Premier League stats for ${data.unavailableMatches} of ${plural(data.scoringMatches, "match", "matches")} didn't load, so these counts may be low.`}
         </p>
       )}
       <ManagerStatList

@@ -16,6 +16,11 @@ export type MatchPlayer = {
   kickoffTime: string | null
 }
 
+export type MatchCoverage = {
+  unavailableMatches: number
+  scoringMatches: number
+}
+
 export type MatchPlayerLookup = {
   matchPlayer: MatchPlayer
   goals: SetPieceGoals | null

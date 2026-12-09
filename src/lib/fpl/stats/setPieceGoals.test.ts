@@ -1,10 +1,10 @@
 import {
   lookUpSetPieceGoals,
+  matchCoverage,
   matchPlayerKey,
   nothingLoaded,
   sumSetPieceGoals,
   toMatchPlayer,
-  unavailableMatchCount,
   uniqueMatchPlayers,
 } from "@pbd/lib/fpl/stats/setPieceGoals"
 import type {
@@ -129,15 +129,32 @@ const lookup = (matchCode: number, playerCode: number, loaded: boolean): MatchPl
   goals: loaded ? { penaltyGoals: 0, freeKickGoals: 0 } : null,
 })
 
-describe("unavailableMatchCount", () => {
+describe("matchCoverage", () => {
   it("counts each match with a failed lookup once, however many of its scorers failed", () => {
-    const lookups = [lookup(100, 7, false), lookup(100, 9, false), lookup(200, 7, false)]
+    const fixtures = [scoringFixture(100, 7), scoringFixture(100, 9), scoringFixture(200, 7)]
+    const lookups = [lookup(100, 7, false), lookup(100, 9, false), lookup(200, 7, true)]
 
-    expect(unavailableMatchCount(lookups)).toBe(2)
+    expect(matchCoverage(fixtures, lookups)).toEqual({ unavailableMatches: 1, scoringMatches: 2 })
   })
 
-  it("ignores matches whose lookups all loaded", () => {
-    expect(unavailableMatchCount([lookup(100, 7, true), lookup(200, 9, false)])).toBe(1)
+  it("counts a scorer with no Premier League code as a match that didn't load", () => {
+    const fixtures = [{ ...scoringFixture(100, 7), playerCode: null }, scoringFixture(200, 9)]
+    const lookups = [lookup(200, 9, true)]
+
+    expect(matchCoverage(fixtures, lookups)).toEqual({ unavailableMatches: 1, scoringMatches: 2 })
+  })
+
+  it("still flags a match with no Premier League match code when nothing was looked up", () => {
+    const fixtures = [{ ...scoringFixture(100, 7), matchCode: null }]
+
+    expect(matchCoverage(fixtures, [])).toEqual({ unavailableMatches: 1, scoringMatches: 1 })
+  })
+
+  it("reports full coverage when every lookup loaded", () => {
+    const fixtures = [scoringFixture(100, 7), scoringFixture(200, 9)]
+    const lookups = [lookup(100, 7, true), lookup(200, 9, true)]
+
+    expect(matchCoverage(fixtures, lookups)).toEqual({ unavailableMatches: 0, scoringMatches: 2 })
   })
 })
 
@@ -160,6 +177,7 @@ describe("lookUpSetPieceGoals", () => {
   const PENALTY = { penaltyGoals: 1, freeKickGoals: 0 }
 
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
   })
 
@@ -181,6 +199,17 @@ describe("lookUpSetPieceGoals", () => {
     const result = await lookUp(matchPlayer(100, 7))
 
     expect(result.goals).toBeNull()
+  })
+
+  it("gives up on a lookup still running when the budget runs out", async () => {
+    vi.useFakeTimers()
+    const stalled = (): Promise<SetPieceGoals> => new Promise(() => {})
+    const lookUp = lookUpSetPieceGoals(stalled, Date.now() + 1000)
+
+    const pending = lookUp(matchPlayer(100, 7))
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect((await pending).goals).toBeNull()
   })
 
   it("stops asking once the time budget is spent", async () => {

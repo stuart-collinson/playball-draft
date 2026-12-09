@@ -1,4 +1,6 @@
+import { settleBy } from "@pbd/lib/async"
 import type {
+  MatchCoverage,
   MatchPlayer,
   MatchPlayerLookup,
   ScoringFixture,
@@ -20,9 +22,10 @@ export const toMatchPlayer = ({
 export const lookUpSetPieceGoals =
   (fetchGoals: (matchPlayer: MatchPlayer) => Promise<SetPieceGoals>, giveUpAt: number) =>
   async (matchPlayer: MatchPlayer): Promise<MatchPlayerLookup> => {
-    if (Date.now() >= giveUpAt) return { matchPlayer, goals: null }
+    const remainingMs = giveUpAt - Date.now()
+    if (remainingMs <= 0) return { matchPlayer, goals: null }
     try {
-      return { matchPlayer, goals: await fetchGoals(matchPlayer) }
+      return { matchPlayer, goals: await settleBy(fetchGoals(matchPlayer), remainingMs, null) }
     } catch {
       return { matchPlayer, goals: null }
     }
@@ -34,11 +37,29 @@ const failedLookups = (lookups: MatchPlayerLookup[]): MatchPlayerLookup[] =>
 export const nothingLoaded = (lookups: MatchPlayerLookup[]): boolean =>
   lookups.length > 0 && failedLookups(lookups).length === lookups.length
 
-export const unavailableMatchCount = (lookups: MatchPlayerLookup[]): number =>
-  new Set(failedLookups(lookups).map((lookup) => lookup.matchPlayer.matchCode)).size
-
 export const matchPlayerKey = ({ matchCode, playerCode }: MatchPlayer): string =>
   `${matchCode}-${playerCode}`
+
+const matchKeyOf = ({ matchCode, fixture }: ScoringFixture): string =>
+  matchCode === null ? `fixture-${fixture}` : `match-${matchCode}`
+
+export const matchCoverage = (
+  scoringFixtures: ScoringFixture[],
+  lookups: MatchPlayerLookup[],
+): MatchCoverage => {
+  const failedKeys = new Set(
+    failedLookups(lookups).map((lookup) => matchPlayerKey(lookup.matchPlayer)),
+  )
+  const unavailable = scoringFixtures.filter((scoringFixture) => {
+    const matchPlayer = toMatchPlayer(scoringFixture)
+    return matchPlayer === null || failedKeys.has(matchPlayerKey(matchPlayer))
+  })
+
+  return {
+    unavailableMatches: new Set(unavailable.map(matchKeyOf)).size,
+    scoringMatches: new Set(scoringFixtures.map(matchKeyOf)).size,
+  }
+}
 
 export const uniqueMatchPlayers = (matchPlayers: MatchPlayer[]): MatchPlayer[] => [
   ...new Map(

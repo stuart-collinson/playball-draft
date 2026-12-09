@@ -4,25 +4,29 @@ import { mapWithConcurrency } from "@pbd/lib/async"
 import {
   NO_SET_PIECE_GOALS,
   lookUpSetPieceGoals,
+  matchCoverage,
   matchPlayerKey,
   nothingLoaded,
   sumSetPieceGoals,
   toMatchPlayer,
-  unavailableMatchCount,
   uniqueMatchPlayers,
 } from "@pbd/lib/fpl/stats/setPieceGoals"
 import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores"
 import type { SeasonEntryMeta } from "@pbd/server/fpl/seasonScores"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
 import { fetchSetPieceGoalsInMatch } from "@pbd/server/premierLeague/matchStats"
-import type { ScoringFixture, SeasonSetPieceGoals, SetPieceGoals } from "@pbd/types/setPieces.types"
+import type {
+  MatchCoverage,
+  ScoringFixture,
+  SeasonSetPieceGoals,
+  SetPieceGoals,
+} from "@pbd/types/setPieces.types"
 import { TRPCError } from "@trpc/server"
 
 type ManagerSetPieceGoals = SeasonEntryMeta & SeasonSetPieceGoals
 
-type SetPieceGoalsReport = {
+type SetPieceGoalsReport = MatchCoverage & {
   managers: ManagerSetPieceGoals[]
-  unavailableMatches: number
 }
 
 const PREMIER_LEAGUE_REQUESTS_IN_FLIGHT = 12
@@ -84,6 +88,6 @@ export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<SetPieceG
       ...meta(entry.entryApiId),
       ...sumSetPieceGoals(weeksByEntry.get(entry.entryApiId) ?? [], goalsIn),
     })),
-    unavailableMatches: unavailableMatchCount(lookups),
+    ...matchCoverage(scoringFixtures, lookups),
   }
 }
