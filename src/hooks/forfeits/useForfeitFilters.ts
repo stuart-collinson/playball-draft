@@ -2,7 +2,7 @@ import { parseForfeitFilters } from "@pbd/lib/forfeits/filters"
 import type { ForfeitFilterValues } from "@pbd/lib/forfeits/filters"
 import { useSearchParams } from "next/navigation"
 
-export type ForfeitFilters = ForfeitFilterValues & {
+type ForfeitFilters = ForfeitFilterValues & {
   hasActiveFilters: boolean
 }
 

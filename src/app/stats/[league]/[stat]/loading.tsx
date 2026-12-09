@@ -4,7 +4,7 @@ import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
 import { StatHelp } from "@pbd/components/Stats/StatHelp"
 import { StatViewSkeleton } from "@pbd/components/Stats/StatViewSkeleton"
 import { TableSkeleton } from "@pbd/components/TableSkeleton/TableSkeleton"
-import { EXTRA_BACK_HREF } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
 import { IS_VALID_STAT_SLUG, STAT_LABELS } from "@pbd/lib/constants/Stats"
 import { getLeagueIds, parseLeagueScope } from "@pbd/lib/leagues"
 import { usePathname } from "next/navigation"
@@ -20,7 +20,7 @@ const StatLoading = (): JSX.Element => {
 
   return (
     <>
-      <PageTitle title={STAT_LABELS[stat]} backHref={EXTRA_BACK_HREF} />
+      <PageTitle title={STAT_LABELS[stat]} backHref={EXTRA_HREF} />
       <StatHelp stat={stat} />
       <StatViewSkeleton stat={stat} leagueIds={getLeagueIds(parseLeagueScope(pathname))} />
     </>

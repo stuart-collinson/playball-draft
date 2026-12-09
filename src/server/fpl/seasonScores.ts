@@ -27,10 +27,7 @@ export type SeasonScores = {
   entries: SeasonEntry[]
 }
 
-export type SeasonEntryMeta = Pick<
-  SeasonEntry,
-  "entryApiId" | "leagueId" | "managerName" | "teamName"
->
+type SeasonEntryMeta = Pick<SeasonEntry, "entryApiId" | "leagueId" | "managerName" | "teamName">
 
 export const buildMetaLookup = (
   entries: SeasonEntry[],

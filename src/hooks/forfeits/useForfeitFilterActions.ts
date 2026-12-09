@@ -5,7 +5,7 @@ import type { ForfeitCadence } from "@pbd/lib/constants/Forfeits"
 import { isWildcardSubTypeSlug } from "@pbd/lib/forfeits/selection"
 import { useSearchParams } from "next/navigation"
 
-export type ForfeitFilterActions = {
+type ForfeitFilterActions = {
   selectCadence: (cadence: ForfeitCadence) => void
   selectForfeit: (slug: string | null) => void
   selectGameweek: (gameweek: string | null) => void

@@ -6,7 +6,7 @@ export type XiCandidate = {
   seasonPoints: number
 }
 
-export type FreeAgentXiResult = {
+type FreeAgentXiResult = {
   formation: string
   totalPoints: number
   players: XiCandidate[]

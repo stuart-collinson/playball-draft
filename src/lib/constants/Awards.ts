@@ -19,9 +19,9 @@ export type AwardKey =
   | "mostFreeAgents"
   | "highestNetGain"
 
-export type AwardValueFormat = "points" | "count" | "percent"
+type AwardValueFormat = "points" | "count" | "percent"
 
-export type AwardDefinition = {
+type AwardDefinition = {
   key: AwardKey
   label: string
   labelColor: string

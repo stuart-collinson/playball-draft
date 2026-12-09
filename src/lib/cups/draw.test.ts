@@ -1,8 +1,9 @@
-import { CUP_ENTRANT_COUNT } from "@pbd/lib/constants/Cups"
 import { PARTICIPANTS } from "@pbd/lib/constants/Participants"
 import { createDrawSeed, cupEntrants, seededCoinFlip, shuffleWithSeed } from "@pbd/lib/cups/draw"
 import { personSlug } from "@pbd/lib/people"
 import { describe, expect, it } from "vitest"
+
+const CUP_ENTRANT_COUNT = 16
 
 const SEED = "a".repeat(64)
 

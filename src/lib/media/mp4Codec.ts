@@ -1,4 +1,4 @@
-export type VideoCodec = "hevc" | "h264" | "other"
+type VideoCodec = "hevc" | "h264" | "other"
 
 const fourcc = (code: string): number =>
   ((code.charCodeAt(0) << 24) |

@@ -18,7 +18,7 @@ const extensionOf = (fileName: string): string => {
   return dot === -1 ? "" : fileName.slice(dot + 1).toLowerCase()
 }
 
-export type ResolvedMedia = {
+type ResolvedMedia = {
   mime: string
   kind: ForfeitMediaKind
 }

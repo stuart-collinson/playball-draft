@@ -5,7 +5,7 @@ import { customIssue } from "@pbd/lib/zod"
 import type { CupFormat, CupRound, CupSchedule } from "@pbd/types/cups.types"
 import { z } from "zod"
 
-export type CupScheduleInput = {
+type CupScheduleInput = {
   format: CupFormat
   roundOf16Gameweek: number
   quarterFinalGameweek: number

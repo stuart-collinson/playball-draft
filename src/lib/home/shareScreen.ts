@@ -2,7 +2,7 @@ const IMAGE_FORMAT = { mime: "image/png", extension: "png" } as const
 
 const IMAGE_SCALE = 2
 
-export type ShareOutcome = "shared" | "dismissed" | "copied"
+type ShareOutcome = "shared" | "dismissed" | "copied"
 
 type ShareScreenInput = {
   target: HTMLElement | null

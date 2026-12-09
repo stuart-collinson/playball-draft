@@ -23,7 +23,7 @@ export type StatViewSpec =
   | { kind: "survival" }
   | { kind: "overPerformance" }
 
-export type StatGroup = { key: string; label: string; slugs: StatSlug[] }
+type StatGroup = { key: string; label: string; slugs: StatSlug[] }
 
 export const STAT_TABLE_ROW_LIMIT = 20
 

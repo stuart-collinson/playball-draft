@@ -1,7 +1,7 @@
 import { isAcceptedPickup } from "@pbd/lib/fpl/stats/ownership"
 import type { Transaction } from "@pbd/types/fpl.types"
 
-export type GotAwayDrop = {
+type GotAwayDrop = {
   elementId: number
   entryId: number
   droppedEvent: number

@@ -2,7 +2,7 @@ import { AwardsSkeleton } from "@pbd/components/Awards/AwardsSkeleton"
 import { AwardsView } from "@pbd/components/Awards/AwardsView"
 import { DataErrorBoundary } from "@pbd/components/DataErrorBoundary/DataErrorBoundary"
 import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
-import { EXTRA_BACK_HREF, PAGE_TITLES } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF, PAGE_TITLES } from "@pbd/lib/constants/Pages"
 import { IS_VALID_LEAGUE_SCOPE, getLeagueIds, getLeagueLabel } from "@pbd/lib/leagues"
 import { HydrateClient, api, getQueryClient } from "@pbd/trpc/server"
 import type { Metadata } from "next"
@@ -34,7 +34,7 @@ const AwardsPage = async ({ params }: PageProps): Promise<JSX.Element> => {
 
   return (
     <HydrateClient>
-      <PageTitle title={PAGE_TITLES.awards} backHref={EXTRA_BACK_HREF} />
+      <PageTitle title={PAGE_TITLES.awards} backHref={EXTRA_HREF} />
       <DataErrorBoundary
         title="No Awards Yet"
         message="Fantasy Premier League didn't return enough data to hand out awards."

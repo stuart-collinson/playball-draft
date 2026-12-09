@@ -1,6 +1,6 @@
 import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
 import { SpinTheWheel } from "@pbd/components/SpinTheWheel/SpinTheWheel"
-import { EXTRA_BACK_HREF } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
 import type { Metadata } from "next"
 import type { JSX } from "react"
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: PAGE_TITLE }
 
 const SpinTheWheelPage = (): JSX.Element => (
   <>
-    <PageTitle title={PAGE_TITLE} backHref={EXTRA_BACK_HREF} />
+    <PageTitle title={PAGE_TITLE} backHref={EXTRA_HREF} />
     <SpinTheWheel />
   </>
 )

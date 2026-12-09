@@ -2,7 +2,7 @@ import { NavigationCardGroup } from "@pbd/components/NavigationCards/NavigationC
 import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
 import { UnlockCard } from "@pbd/components/UnlockCard/UnlockCard"
 import { buildAdminTiles } from "@pbd/lib/constants/Navigation"
-import { EXTRA_BACK_HREF } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
 import { isDatabaseConfigured } from "@pbd/server/db"
 import { hasGateAccess, isAdminConfigured } from "@pbd/server/forfeits/gate"
 import type { Metadata } from "next"
@@ -25,7 +25,7 @@ const AdminPage = async (): Promise<JSX.Element> => {
 
   return (
     <>
-      <PageTitle title={PAGE_TITLE} backHref={EXTRA_BACK_HREF} showLeagueFilter={false} />
+      <PageTitle title={PAGE_TITLE} backHref={EXTRA_HREF} showLeagueFilter={false} />
       {isAdmin ? (
         <NavigationCardGroup
           heading="Manage"

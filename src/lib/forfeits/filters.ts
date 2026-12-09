@@ -3,7 +3,7 @@ import type { ForfeitCadence } from "@pbd/lib/constants/Forfeits"
 import type { LeagueScope } from "@pbd/lib/leagues"
 import { leaguePeople } from "@pbd/lib/people"
 
-export type ForfeitsListFilters = {
+type ForfeitsListFilters = {
   cadence: ForfeitCadence
   gameweek?: string | null
   type?: string | null

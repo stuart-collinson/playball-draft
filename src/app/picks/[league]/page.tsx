@@ -4,7 +4,7 @@ import { PicksGrid } from "@pbd/components/Picks/PicksGrid"
 import { PicksGridSkeleton } from "@pbd/components/Picks/PicksGridSkeleton"
 import { IS_VALID_LEAGUE_SLUG, LEAGUE_LABELS, LEAGUE_SLUG_TO_ID } from "@pbd/lib/constants/Fpl"
 import type { LeagueSlug } from "@pbd/lib/constants/Fpl"
-import { EXTRA_BACK_HREF, PAGE_TITLES } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF, PAGE_TITLES } from "@pbd/lib/constants/Pages"
 import { HydrateClient, api, getQueryClient } from "@pbd/trpc/server"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
@@ -39,7 +39,7 @@ const PicksPage = async ({ params }: PageProps): Promise<JSX.Element> => {
 
   return (
     <HydrateClient>
-      <PageTitle title={PAGE_TITLES.picks} backHref={EXTRA_BACK_HREF} />
+      <PageTitle title={PAGE_TITLES.picks} backHref={EXTRA_HREF} />
       <DataErrorBoundary
         title="No Draft Picks"
         message="Fantasy Premier League didn't return this league's draft."

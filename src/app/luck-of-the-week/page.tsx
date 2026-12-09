@@ -2,7 +2,7 @@ import { DataErrorBoundary } from "@pbd/components/DataErrorBoundary/DataErrorBo
 import { LuckTimeline } from "@pbd/components/Luck/LuckTimeline"
 import { LuckTimelineSkeleton } from "@pbd/components/Luck/LuckTimelineSkeleton"
 import { PageTitle } from "@pbd/components/PageTitle/PageTitle"
-import { EXTRA_BACK_HREF } from "@pbd/lib/constants/Pages"
+import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
 import { isDatabaseConfigured } from "@pbd/server/db"
 import { HydrateClient, api, getQueryClient } from "@pbd/trpc/server"
 import type { Metadata } from "next"
@@ -24,7 +24,7 @@ const LuckOfTheWeekPage = (): JSX.Element => {
 
   return (
     <HydrateClient>
-      <PageTitle title={PAGE_TITLE} backHref={EXTRA_BACK_HREF} showLeagueFilter={false} />
+      <PageTitle title={PAGE_TITLE} backHref={EXTRA_HREF} showLeagueFilter={false} />
       <DataErrorBoundary
         title="Luck Unavailable"
         message="The lucky moments didn't load. Give it another go."

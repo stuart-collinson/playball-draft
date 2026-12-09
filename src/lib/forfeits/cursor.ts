@@ -7,7 +7,7 @@ export type ForfeitsCursor = {
   id: string
 }
 
-export type ReadForfeitsCursor =
+type ReadForfeitsCursor =
   | { kind: "position"; cursor: ForfeitsCursor }
   | { kind: "uploadOrder" }
   | { kind: "unreadable" }

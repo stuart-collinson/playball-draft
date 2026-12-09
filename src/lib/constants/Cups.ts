@@ -45,10 +45,6 @@ export const CUP_MINIMUM_GAMEWEEKS: Record<CupFormat, number> = {
   two_legs: 7,
 }
 
-export const CUP_ENTRANT_COUNT = 16
-
-export const CUP_TIE_COUNT = 15
-
 export const CUP_NAME_MAX_LENGTH = 60
 
 export const CUP_SEED_BYTES = 32

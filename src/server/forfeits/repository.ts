@@ -27,7 +27,7 @@ type ForfeitRow = {
   created_at: string
 }
 
-export type ForfeitListFilters = {
+type ForfeitListFilters = {
   league: LeagueSlug | null
   cadence: "weekly" | "annual"
   gameweek: string | null

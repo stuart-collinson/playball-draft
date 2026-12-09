@@ -52,7 +52,7 @@ export type NavigationTile = {
   accent: string
 }
 
-export type NavigationTileGroup = { heading: string; tiles: NavigationTile[] }
+type NavigationTileGroup = { heading: string; tiles: NavigationTile[] }
 
 const STAT_ICONS: Record<StatSlug, LucideIcon> = {
   "position-history": TrendingUp,

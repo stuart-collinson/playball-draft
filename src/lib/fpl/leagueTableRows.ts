@@ -9,7 +9,7 @@ import type { GameweekReturns, LeagueDetailsResponse } from "@pbd/types/fpl.type
 
 export type LeagueTableMode = "total" | "form"
 
-export type LeagueTableRow = {
+type LeagueTableRow = {
   leagueEntryId: number
   leagueId: number
   rank: number
