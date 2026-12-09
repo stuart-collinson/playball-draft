@@ -1,6 +1,5 @@
 import type { NextConfig } from "next"
-
-const RETIRED_STAT_SLUGS = ["luck", "form", "pace", "round-robin", "streaks", "consistency"]
+import { RETIRED_STAT_SLUGS } from "./src/lib/constants/Stats"
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

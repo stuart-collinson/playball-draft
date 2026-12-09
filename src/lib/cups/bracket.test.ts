@@ -1,3 +1,4 @@
+import { CUP_ROUND_TIE_COUNTS } from "@pbd/lib/constants/Cups"
 import {
   buildCupSlots,
   cupBakeRows,
@@ -11,7 +12,7 @@ import type { CupFoldContext } from "@pbd/lib/cups/bracket"
 import type { CupSchedule, CupTie, CupTieRow } from "@pbd/types/cups.types"
 import { describe, expect, it } from "vitest"
 
-const CUP_TIE_COUNT = 15
+const CUP_TIE_COUNT = Object.values(CUP_ROUND_TIE_COUNTS).reduce((total, ties) => total + ties, 0)
 
 const SEED = "a".repeat(64)
 
