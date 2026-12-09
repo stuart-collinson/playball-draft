@@ -21,11 +21,23 @@ export const uniqueMatchPlayers = (matchPlayers: MatchPlayer[]): MatchPlayer[] =
   ).values(),
 ]
 
+const creditedOnly = (setPieces: SetPieceGoals, creditedGoals: number): SetPieceGoals => {
+  const penaltyGoals = Math.min(setPieces.penaltyGoals, creditedGoals)
+  return {
+    penaltyGoals,
+    freeKickGoals: Math.min(setPieces.freeKickGoals, creditedGoals - penaltyGoals),
+  }
+}
+
 export const sumSetPieceGoals = (
   weeks: SetPieceWeek[],
   goalsIn: (scoringFixture: ScoringFixture) => SetPieceGoals,
 ): SeasonSetPieceGoals => {
-  const fixtureGoals = weeks.flatMap((week) => week.scoringFixtures.map(goalsIn))
+  const fixtureGoals = weeks.flatMap((week) =>
+    week.scoringFixtures.map((scoringFixture) =>
+      creditedOnly(goalsIn(scoringFixture), scoringFixture.goals),
+    ),
+  )
 
   return {
     goals: weeks.reduce((sum, week) => sum + week.starterGoals, 0),

@@ -32,7 +32,7 @@ describe("fetchSetPieceGoalsInMatch", () => {
   it("reads penalty and free kick goals, treating a left-out count as none", async () => {
     respondWith({
       playerMetadata: { id: "475168" },
-      stats: { minsPlayed: 90, goals: 2, attPenGoal: 1 },
+      stats: { gameStarted: 1, minsPlayed: 90, goals: 2, attPenGoal: 1 },
     })
 
     const goals = await fetchSetPieceGoalsInMatch(MATCH_PLAYER)
@@ -40,10 +40,21 @@ describe("fetchSetPieceGoalsInMatch", () => {
     expect(goals).toEqual({ penaltyGoals: 1, freeKickGoals: 0 })
   })
 
+  it("accepts a substitute whose minutes were never recorded", async () => {
+    respondWith({
+      playerMetadata: { id: "475168" },
+      stats: { totalSubOn: 1, goals: 1, attFreekickGoal: 1 },
+    })
+
+    const goals = await fetchSetPieceGoalsInMatch(MATCH_PLAYER)
+
+    expect(goals).toEqual({ penaltyGoals: 0, freeKickGoals: 1 })
+  })
+
   it("rejects stats that describe a different player", async () => {
     respondWith({
       playerMetadata: { id: "223094" },
-      stats: { minsPlayed: 90, goals: 1, attPenGoal: 1 },
+      stats: { gameStarted: 1, minsPlayed: 90, goals: 1, attPenGoal: 1 },
     })
 
     await expect(fetchSetPieceGoalsInMatch(MATCH_PLAYER)).rejects.toMatchObject({

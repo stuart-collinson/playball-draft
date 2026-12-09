@@ -17,12 +17,17 @@ import { TRPCError } from "@trpc/server"
 
 type ManagerSetPieceGoals = SeasonEntryMeta & SeasonSetPieceGoals
 
-const PREMIER_LEAGUE_REQUESTS_IN_FLIGHT = 6
+const PREMIER_LEAGUE_REQUESTS_IN_FLIGHT = 12
 
-const warnUncodedFixture = ({ element, fixture }: ScoringFixture): void =>
+const warnUncodedFixtures = (uncoded: ScoringFixture[]): void => {
+  const described = [
+    ...new Set(uncoded.map(({ element, fixture }) => `element ${element} in fixture ${fixture}`)),
+  ]
+  if (described.length === 0) return
   console.warn(
-    `[premier-league] FPL element ${element} in fixture ${fixture} has no Premier League match or player code, so its goals count as open play`,
+    `[premier-league] no Premier League match or player code, so these goals count as open play: ${described.join(", ")}`,
   )
+}
 
 export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<ManagerSetPieceGoals[]> => {
   const season = await fetchSeasonScores(leagueIds)
@@ -30,8 +35,7 @@ export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<ManagerSe
   const weeksByEntry = await fetchSquadWeekStats(season.entries, season.finishedEvents)
 
   const scoringFixtures = [...weeksByEntry.values()].flat().flatMap((week) => week.scoringFixtures)
-  for (const uncoded of scoringFixtures.filter((fixture) => toMatchPlayer(fixture) === null))
-    warnUncodedFixture(uncoded)
+  warnUncodedFixtures(scoringFixtures.filter((fixture) => toMatchPlayer(fixture) === null))
 
   const matchPlayers = uniqueMatchPlayers(
     scoringFixtures.flatMap((fixture) => toMatchPlayer(fixture) ?? []),

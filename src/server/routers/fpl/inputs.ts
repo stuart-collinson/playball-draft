@@ -17,5 +17,11 @@ const knownLeagueId = z
 export const knownLeagueIdInput = z.object({ leagueId: knownLeagueId })
 
 export const knownLeagueIdsInput = z.object({
-  leagueIds: z.array(knownLeagueId).min(1).max(LEAGUE_IDS_IN_ORDER.length),
+  leagueIds: z
+    .array(knownLeagueId)
+    .min(1)
+    .max(LEAGUE_IDS_IN_ORDER.length)
+    .refine((leagueIds) => new Set(leagueIds).size === leagueIds.length, {
+      message: "Each league can only be asked for once",
+    }),
 })

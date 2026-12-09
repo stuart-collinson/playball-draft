@@ -8,14 +8,21 @@ const PREMIER_LEAGUE_API_BASE = "https://sdp-prem-prod.premier-league-prod.pulse
 
 const goalCount = z.number().int().nonnegative().default(0)
 
+const appearanceCount = z.number().nonnegative().default(0)
+
 const matchPlayerStatsSchema = (playerCode: number) =>
   z.object({
     playerMetadata: z.object({ id: z.coerce.string().pipe(z.literal(String(playerCode))) }),
-    stats: z.object({
-      minsPlayed: z.number().positive(),
-      attPenGoal: goalCount,
-      attFreekickGoal: goalCount,
-    }),
+    stats: z
+      .object({
+        gameStarted: appearanceCount,
+        totalSubOn: appearanceCount,
+        attPenGoal: goalCount,
+        attFreekickGoal: goalCount,
+      })
+      .refine((stats) => stats.gameStarted + stats.totalSubOn > 0, {
+        message: "The player has no appearance recorded in this match",
+      }),
   })
 
 const matchPlayerStatsUrl = ({ matchCode, playerCode }: MatchPlayer): string =>

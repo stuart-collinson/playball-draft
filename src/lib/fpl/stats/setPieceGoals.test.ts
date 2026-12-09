@@ -57,6 +57,15 @@ describe("sumSetPieceGoals", () => {
     expect(result.goals).toBe(5)
   })
 
+  it("never counts more set piece goals in a match than FPL credited, penalties first", () => {
+    const generousGoalsIn = (): SetPieceGoals => ({ penaltyGoals: 1, freeKickGoals: 1 })
+    const weeks = [{ starterGoals: 1, scoringFixtures: [scoringFixture(100, 7, 1)] }]
+
+    const result = sumSetPieceGoals(weeks, generousGoalsIn)
+
+    expect(result).toEqual({ goals: 1, penaltyGoals: 1, freeKickGoals: 0 })
+  })
+
   it("returns zeroes for a manager with no finished weeks", () => {
     expect(sumSetPieceGoals([], goalsIn)).toEqual({ goals: 0, penaltyGoals: 0, freeKickGoals: 0 })
   })

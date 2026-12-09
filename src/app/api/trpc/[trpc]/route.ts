@@ -3,6 +3,8 @@ import type { TRPCContext } from "@pbd/server/trpc"
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch"
 import type { NextRequest } from "next/server"
 
+export const maxDuration = 60
+
 const createContext = (req: NextRequest): TRPCContext => ({
   headers: req.headers,
 })
