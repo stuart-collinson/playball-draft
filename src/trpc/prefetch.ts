@@ -99,13 +99,6 @@ export const prefetchStatQuery = (stat: StatSlug, leagueIds: number[]): Promise<
     case "survival":
       return queryClient.prefetchQuery(api.survival.list.queryOptions())
     case "managerOfTheMonth":
-      return Promise.all([
-        queryClient.prefetchQuery(api.fpl.managerOfTheMonth.queryOptions({ leagueIds })),
-        ...leagueIds.map((leagueId) =>
-          queryClient.prefetchQuery(
-            api.fpl.currentGwPoints.queryOptions({ leagueIds: [leagueId] }),
-          ),
-        ),
-      ])
+      return queryClient.prefetchQuery(api.fpl.managerOfTheMonth.queryOptions({ leagueIds }))
   }
 }

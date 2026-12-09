@@ -6,12 +6,19 @@ import type {
   ManagerOfTheMonth,
   MonthStanding,
 } from "@pbd/types/managerOfTheMonth.types"
+import type { SeasonEntryMeta } from "@pbd/types/seasonScores.types"
 
 type DatedGameweek = Pick<FplEvent, "id" | "deadline_time">
 
-type NumberedGameweek = Pick<FplEvent, "id">
+type SeasonEntryRows = SeasonEntryMeta & { rows: ScoredGameweek[] }
 
-type TotalsProgress = Pick<ManagerOfTheMonth, "countedEvents" | "provisionalEvents">
+type ManagerOfTheMonthInput = {
+  currentEvent: number | null
+  playingEvent: number | null
+  gameweeks: DatedGameweek[]
+  entries: SeasonEntryRows[]
+  currentGameweekPoints: Record<number, number>
+}
 
 type ScoredGameweek = { event: number; points: number }
 
@@ -53,17 +60,6 @@ export const groupGameweeksByMonth = (gameweeks: DatedGameweek[]): GameweekMonth
   })
 }
 
-export const countedEventIds = (
-  gameweeks: NumberedGameweek[],
-  currentEvent: number | null,
-): number[] =>
-  currentEvent === null
-    ? []
-    : gameweeks
-        .map((gameweek) => gameweek.id)
-        .filter((event) => event < currentEvent)
-        .sort((first, second) => first - second)
-
 export const sumPointsByMonth = (
   rows: ScoredGameweek[],
   months: GameweekMonth[],
@@ -90,43 +86,58 @@ export const resolveMonth = (
   requestedKey: string | null,
 ): GameweekMonth | undefined => months.find((month) => month.key === requestedKey) ?? months.at(-1)
 
-export const liveEventIn = (
-  month: GameweekMonth,
-  countedEvents: number[],
-  currentEvent: number | null,
-): number | null =>
-  currentEvent !== null &&
-  month.events.includes(currentEvent) &&
-  !countedEvents.includes(currentEvent)
-    ? currentEvent
-    : null
-
-const trailsCurrentGameweek = (countedEvents: number[], currentEvent: number | null): boolean =>
-  currentEvent !== null && currentEvent > 1 && !countedEvents.includes(currentEvent - 1)
-
-export const totalsNeedRefresh = (
-  { countedEvents, provisionalEvents }: TotalsProgress,
-  currentEvent: number | null,
-): boolean => provisionalEvents.length > 0 || trailsCurrentGameweek(countedEvents, currentEvent)
-
 export const gameweekRangeLabel = (month: GameweekMonth): string => {
   const first = month.events[0]
   const last = month.events.at(-1)
   return first === last ? `GW${first}` : `GW${first}–${last}`
 }
 
-export const rankMonth = (
-  managers: ManagerMonthPoints[],
-  monthKey: string,
-  livePoints: Record<number, number>,
-): MonthStanding[] => {
+const scoredThroughCurrentGameweek = (
+  rows: ScoredGameweek[],
+  currentEvent: number | null,
+  currentPoints: number,
+): ScoredGameweek[] =>
+  currentEvent === null
+    ? rows
+    : [
+        ...rows.filter((row) => row.event < currentEvent),
+        { event: currentEvent, points: currentPoints },
+      ]
+
+export const buildManagerOfTheMonth = ({
+  currentEvent,
+  playingEvent,
+  gameweeks,
+  entries,
+  currentGameweekPoints,
+}: ManagerOfTheMonthInput): ManagerOfTheMonth => {
+  const months = groupGameweeksByMonth(gameweeks)
+
+  return {
+    currentEvent,
+    playingEvent,
+    months,
+    managers: entries.map(({ entryApiId, leagueId, managerName, teamName, rows }) => ({
+      entryApiId,
+      leagueId,
+      managerName,
+      teamName,
+      pointsByMonth: sumPointsByMonth(
+        scoredThroughCurrentGameweek(rows, currentEvent, currentGameweekPoints[entryApiId] ?? 0),
+        months,
+      ),
+    })),
+  }
+}
+
+export const rankMonth = (managers: ManagerMonthPoints[], monthKey: string): MonthStanding[] => {
   const scored = managers
     .map(({ entryApiId, leagueId, managerName, teamName, pointsByMonth }) => ({
       entryApiId,
       leagueId,
       managerName,
       teamName,
-      points: (pointsByMonth[monthKey] ?? 0) + (livePoints[entryApiId] ?? 0),
+      points: pointsByMonth[monthKey] ?? 0,
     }))
     .sort(
       (first, second) =>

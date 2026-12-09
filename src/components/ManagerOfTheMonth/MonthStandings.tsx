@@ -7,11 +7,10 @@ import type { JSX } from "react"
 type Props = {
   managers: ManagerMonthPoints[]
   monthKey: string
-  livePoints: Record<number, number>
 }
 
-export const MonthStandings = ({ managers, monthKey, livePoints }: Props): JSX.Element => {
-  const rows: ManagerStatRow[] = rankMonth(managers, monthKey, livePoints).map((standing) => ({
+export const MonthStandings = ({ managers, monthKey }: Props): JSX.Element => {
+  const rows: ManagerStatRow[] = rankMonth(managers, monthKey).map((standing) => ({
     rank: standing.rank,
     entryApiId: standing.entryApiId,
     leagueId: standing.leagueId,

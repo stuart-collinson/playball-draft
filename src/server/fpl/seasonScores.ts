@@ -1,7 +1,6 @@
 import "server-only"
 
 import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
-import { countedEventIds } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import { managerNameForApiId } from "@pbd/lib/people"
 import { fetchBootstrapStatic, finishedEventIds } from "@pbd/server/fpl/bootstrap"
 import { SERVER_TTL, fetchFpl } from "@pbd/server/fpl/client"
@@ -126,15 +125,14 @@ export const fetchSeasonScoresWithLeagues = async (
   return { season: { finishedEvents: scoredEvents, entries }, leagueDetails }
 }
 
-export const fetchSeasonScoresBefore = async (
+export const fetchSeasonEntriesForEveryGameweek = async (
   leagueIds: number[],
-  currentEvent: number | null,
-): Promise<{ countedEvents: number[]; entries: SeasonEntry[] }> => {
-  const { scoredEvents, entries } = await fetchScoredSeason(leagueIds, (bootstrap) =>
-    countedEventIds(bootstrap.events.data, currentEvent),
-  )
-  return { countedEvents: scoredEvents, entries }
-}
+): Promise<SeasonEntry[]> =>
+  (
+    await fetchScoredSeason(leagueIds, (bootstrap) =>
+      bootstrap.events.data.map((event) => event.id),
+    )
+  ).entries
 
 export const fetchSeasonScores = async (leagueIds: number[]): Promise<SeasonScores> =>
   (await fetchSeasonScoresWithLeagues(leagueIds)).season

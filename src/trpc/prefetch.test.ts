@@ -70,14 +70,11 @@ describe("prefetchStatQuery", () => {
     ])
   })
 
-  it("warms the monthly totals and each league's live points for manager of the month", async () => {
+  it("warms the one manager of the month snapshot the view reads", async () => {
     await prefetchStatQuery("manager-of-the-month", BOTH_LEAGUES)
 
+    expect(prefetchedKeys.map(procedurePath)).toEqual(["fpl.managerOfTheMonth"])
     expect(inputsFor("fpl.managerOfTheMonth")).toEqual([{ leagueIds: BOTH_LEAGUES }])
-    expect(inputsFor("fpl.currentGwPoints")).toEqual([
-      { leagueIds: [LEAGUE_IDS.PREMIERSHIP] },
-      { leagueIds: [LEAGUE_IDS.CHAMPIONSHIP] },
-    ])
   })
 
   it("forwards the waiver spec fields the waivers table passes to its hook", async () => {

@@ -1,13 +1,11 @@
 import {
-  countedEventIds,
+  buildManagerOfTheMonth,
   gameweekRangeLabel,
   groupGameweeksByMonth,
-  liveEventIn,
   rankMonth,
   resolveMonth,
   startedMonths,
   sumPointsByMonth,
-  totalsNeedRefresh,
 } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import type { GameweekMonth, ManagerMonthPoints } from "@pbd/types/managerOfTheMonth.types"
 import { describe, expect, it } from "vitest"
@@ -96,23 +94,89 @@ describe("groupGameweeksByMonth", () => {
   })
 })
 
-describe("countedEventIds", () => {
-  it("counts every gameweek before the current one", () => {
-    const counted = countedEventIds([{ id: 18 }, { id: 16 }, { id: 17 }], 18)
-
-    expect(counted).toEqual([16, 17])
+describe("buildManagerOfTheMonth", () => {
+  const entry = (entryApiId: number, rows: { event: number; points: number }[]) => ({
+    entryApiId,
+    leagueId: 1,
+    managerName: `Manager ${entryApiId}`,
+    teamName: "",
+    rows,
   })
 
-  it("never counts the current gameweek, so its score always comes from the league table's live figure", () => {
-    const counted = countedEventIds([{ id: 14 }, { id: 15 }, { id: 16 }], 15)
+  it("adds the current gameweek's score to its month on top of the earlier gameweeks", () => {
+    const snapshot = buildManagerOfTheMonth({
+      currentEvent: 15,
+      playingEvent: 15,
+      gameweeks: SEASON_DEADLINES,
+      entries: [
+        entry(1, [
+          { event: 13, points: 50 },
+          { event: 14, points: 60 },
+        ]),
+      ],
+      currentGameweekPoints: { 1: 25 },
+    })
 
-    expect(counted).toEqual([14])
+    expect(snapshot.managers[0]?.pointsByMonth["2026-12"]).toBe(135)
+    expect(snapshot).toMatchObject({ currentEvent: 15, playingEvent: 15 })
   })
 
-  it("counts nothing before the season has a current gameweek", () => {
-    const counted = countedEventIds([{ id: 1 }, { id: 2 }], null)
+  it("ignores a history row for the current gameweek, so its score is never counted twice", () => {
+    const snapshot = buildManagerOfTheMonth({
+      currentEvent: 15,
+      playingEvent: null,
+      gameweeks: SEASON_DEADLINES,
+      entries: [
+        entry(1, [
+          { event: 14, points: 60 },
+          { event: 15, points: 40 },
+        ]),
+      ],
+      currentGameweekPoints: { 1: 52 },
+    })
 
-    expect(counted).toEqual([])
+    expect(snapshot.managers[0]?.pointsByMonth["2026-12"]).toBe(112)
+  })
+
+  it("counts an earlier gameweek from its history row whether or not FPL has finished it", () => {
+    const snapshot = buildManagerOfTheMonth({
+      currentEvent: 18,
+      playingEvent: null,
+      gameweeks: SEASON_DEADLINES,
+      entries: [
+        entry(1, [
+          { event: 16, points: 30 },
+          { event: 17, points: 45 },
+        ]),
+      ],
+      currentGameweekPoints: {},
+    })
+
+    expect(snapshot.managers[0]?.pointsByMonth["2026-12"]).toBe(75)
+  })
+
+  it("gives a manager with no current gameweek score zero for it", () => {
+    const snapshot = buildManagerOfTheMonth({
+      currentEvent: 15,
+      playingEvent: 15,
+      gameweeks: SEASON_DEADLINES,
+      entries: [entry(2, [{ event: 13, points: 50 }])],
+      currentGameweekPoints: { 1: 25 },
+    })
+
+    expect(snapshot.managers[0]?.pointsByMonth["2026-12"]).toBe(50)
+  })
+
+  it("counts history alone before the season has a current gameweek", () => {
+    const snapshot = buildManagerOfTheMonth({
+      currentEvent: null,
+      playingEvent: null,
+      gameweeks: SEASON_DEADLINES,
+      entries: [entry(1, [])],
+      currentGameweekPoints: {},
+    })
+
+    expect(snapshot.managers[0]?.pointsByMonth["2026-08"]).toBe(0)
   })
 })
 
@@ -171,59 +235,6 @@ describe("resolveMonth", () => {
   })
 })
 
-describe("liveEventIn", () => {
-  it("returns the current gameweek when it sits in the month and is not counted in the totals yet", () => {
-    const liveEvent = liveEventIn(DECEMBER, [13, 14], 15)
-
-    expect(liveEvent).toBe(15)
-  })
-
-  it("returns nothing when the totals already count the gameweek the page thinks is current, so it is not added twice", () => {
-    const liveEvent = liveEventIn(DECEMBER, [13, 14, 15], 15)
-
-    expect(liveEvent).toBeNull()
-  })
-
-  it("returns nothing for a month that does not contain the current gameweek", () => {
-    const liveEvent = liveEventIn(SEPTEMBER, [1, 2, 3, 4, 5], 15)
-
-    expect(liveEvent).toBeNull()
-  })
-})
-
-describe("totalsNeedRefresh", () => {
-  it("asks for fresh totals while they still leave out the gameweek before the current one", () => {
-    const needsRefresh = totalsNeedRefresh({ countedEvents: [13, 14], provisionalEvents: [] }, 16)
-
-    expect(needsRefresh).toBe(true)
-  })
-
-  it("asks for fresh totals while a counted gameweek is still waiting for FPL to finish it", () => {
-    const needsRefresh = totalsNeedRefresh(
-      { countedEvents: [13, 14, 15], provisionalEvents: [15] },
-      16,
-    )
-
-    expect(needsRefresh).toBe(true)
-  })
-
-  it("is satisfied once every gameweek before the current one is counted and finished", () => {
-    const needsRefresh = totalsNeedRefresh(
-      { countedEvents: [13, 14, 15], provisionalEvents: [] },
-      16,
-    )
-
-    expect(needsRefresh).toBe(false)
-  })
-
-  it("never asks during the opening gameweek or before the season has a current gameweek", () => {
-    const settled = { countedEvents: [], provisionalEvents: [] }
-
-    expect(totalsNeedRefresh(settled, 1)).toBe(false)
-    expect(totalsNeedRefresh(settled, null)).toBe(false)
-  })
-})
-
 describe("gameweekRangeLabel", () => {
   it("shows the first and last gameweek of a month", () => {
     expect(gameweekRangeLabel(SEPTEMBER)).toBe("GW3–5")
@@ -241,7 +252,7 @@ describe("rankMonth", () => {
       manager(2, "Ben", { "2026-08": 120, "2026-09": 110 }),
     ]
 
-    const standings = rankMonth(managers, "2026-08", {})
+    const standings = rankMonth(managers, "2026-08")
 
     expect(
       standings.map((standing) => [standing.managerName, standing.rank, standing.points]),
@@ -258,23 +269,12 @@ describe("rankMonth", () => {
       manager(3, "Ben", { "2026-08": 80 }),
     ]
 
-    const standings = rankMonth(managers, "2026-08", {})
+    const standings = rankMonth(managers, "2026-08")
 
     expect(standings.map((standing) => [standing.managerName, standing.rank])).toEqual([
       ["Ava", 1],
       ["Cal", 1],
       ["Ben", 3],
-    ])
-  })
-
-  it("adds live gameweek points on top of the finished gameweeks", () => {
-    const managers = [manager(1, "Ava", { "2026-12": 100 }), manager(2, "Ben", { "2026-12": 110 })]
-
-    const standings = rankMonth(managers, "2026-12", { 1: 25, 2: 4 })
-
-    expect(standings.map((standing) => [standing.managerName, standing.points])).toEqual([
-      ["Ava", 125],
-      ["Ben", 114],
     ])
   })
 })
