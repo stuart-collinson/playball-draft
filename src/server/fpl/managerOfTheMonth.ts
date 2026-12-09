@@ -94,7 +94,7 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
     fetchSeasonEntriesForEveryGameweek(leagueIds),
   ])
   assertEveryLeagueLoaded(leagueIds, entries)
-  const currentEvent = game.current_event
+  const currentEvent = game.current_event || null
   const squads = currentEvent === null ? null : await fetchEventSquads(leagueIds, currentEvent)
   if (squads) assertSameManagers(entries, squads)
 

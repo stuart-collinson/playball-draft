@@ -224,6 +224,15 @@ describe("fetchManagerOfTheMonth", () => {
     await expect(snapshot).rejects.toThrow("cannot rank leagues 18956")
   })
 
+  it("treats FPL's pre-season gameweek 0 as no current gameweek, as the rest of the app does", async () => {
+    fetchFpl.mockResolvedValue(game(0, false))
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(fetchEventSquads).not.toHaveBeenCalled()
+    expect(snapshot).toMatchObject({ currentEvent: null, playingEvent: null })
+  })
+
   it("skips the live squads entirely before the season has a current gameweek", async () => {
     fetchFpl.mockResolvedValue(game(null, false))
 
