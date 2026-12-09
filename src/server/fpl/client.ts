@@ -45,7 +45,17 @@ export const SERVER_TTL = {
 
 const CACHE_REPLAY_MAX_MS = 20
 
+const FORBIDDEN_STATUS = 403
+
 const TOO_MANY_REQUESTS_STATUS = 429
+
+const SERVICE_UNAVAILABLE_STATUS = 503
+
+const REFUSAL_STATUSES: ReadonlySet<number> = new Set([
+  FORBIDDEN_STATUS,
+  TOO_MANY_REQUESTS_STATUS,
+  SERVICE_UNAVAILABLE_STATUS,
+])
 
 class UpstreamStatusError extends TRPCError {
   readonly status: number
@@ -171,8 +181,8 @@ const isUnexpectedShape = (error: unknown): boolean =>
 const shouldAskForFreshCopy = (error: unknown): boolean =>
   isUnexpectedShape(error) && !uncachedReads.getStore()
 
-export const isRateLimited = (error: unknown): boolean =>
-  error instanceof UpstreamStatusError && error.status === TOO_MANY_REQUESTS_STATUS
+export const isRefusedByUpstream = (error: unknown): boolean =>
+  error instanceof UpstreamStatusError && REFUSAL_STATUSES.has(error.status)
 
 export const fetchPremierLeague = async <Schema extends z.ZodTypeAny>(
   url: string,

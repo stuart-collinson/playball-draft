@@ -77,12 +77,13 @@ League's own API, because FPL doesn't record how a goal was scored. Those respon
 through a Zod schema and logged under their own `[premier-league]` tag. A match from the last seven
 days is kept for an hour, since Opta and Dubious Goals Panel corrections can still land; an older
 match is kept for a week. The API allows 300 requests a minute per client, which a cold cache late
-in the season can exceed: lookups run twelve at a time and stop at a fifty-second deadline or the
-first refusal, any that are refused or don't happen are reported on the page as missing rather than
-failing it, and the next load asks again only for those, since every lookup that succeeded is
-cached. A cached body that fails the schema is asked for again with `Cache-Control: no-cache`;
-Next keys its cache on request headers, so that fresh copy is kept under its own entry for an hour
-and the bad one costs at most one extra request an hour until it expires.
+in the season can exceed. Lookups run twelve at a time and stop at a fifty-second deadline or at the
+first refusal (a 403, 429 or 503, unlike a 404 for one player). Any that are refused or never sent
+are reported on the page as missing rather than failing it, and the next load asks again only for
+those, since every lookup that succeeded is cached. A cached body that fails the schema is asked for
+again with `Cache-Control: no-cache`; Next keys its cache on request headers, so that fresh copy is
+kept under its own entry for an hour and the bad one costs at most one extra request an hour until
+it expires.
 
 Because it is Next's Data Cache, the TTL is **shared across all users**. A hundred people watching
 a live gameweek generate the same upstream load as one. Each endpoint gets its own constant so the

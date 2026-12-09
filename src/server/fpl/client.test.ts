@@ -3,7 +3,7 @@ import {
   fetchFpl,
   fetchFplSafe,
   fetchPremierLeague,
-  isRateLimited,
+  isRefusedByUpstream,
   withUncachedFplReads,
 } from "@pbd/server/fpl/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -305,24 +305,38 @@ describe("Premier League fetch", () => {
   })
 })
 
-describe("isRateLimited", () => {
-  it("recognises a refusal for making too many requests", async () => {
-    stubFetch({ ok: false, status: 429, statusText: "Too Many Requests" })
+describe("isRefusedByUpstream", () => {
+  it.each([
+    [403, "Forbidden"],
+    [429, "Too Many Requests"],
+    [503, "Service Unavailable"],
+  ])("treats a %i as the upstream refusing service", async (status, statusText) => {
+    stubFetch({ ok: false, status, statusText })
 
     const rejection = await rejectionOf(
       fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
     )
 
-    expect(isRateLimited(rejection)).toBe(true)
+    expect(isRefusedByUpstream(rejection)).toBe(true)
   })
 
-  it("doesn't treat other upstream failures as a refusal", async () => {
-    stubFetch({ ok: false, status: 503, statusText: "Service Unavailable" })
+  it("doesn't treat a missing match player as a refusal", async () => {
+    stubFetch({ ok: false, status: 404, statusText: "Not Found" })
 
     const rejection = await rejectionOf(
       fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
     )
 
-    expect(isRateLimited(rejection)).toBe(false)
+    expect(isRefusedByUpstream(rejection)).toBe(false)
+  })
+
+  it("doesn't treat a body in an unexpected shape as a refusal", async () => {
+    stubFetch({ json: async () => ({ stats: { attPenGoal: "one" } }) })
+
+    const rejection = await rejectionOf(
+      fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+    )
+
+    expect(isRefusedByUpstream(rejection)).toBe(false)
   })
 })
