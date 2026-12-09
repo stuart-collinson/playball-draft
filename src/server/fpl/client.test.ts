@@ -3,6 +3,7 @@ import {
   fetchFpl,
   fetchFplSafe,
   fetchPremierLeague,
+  isRateLimited,
   withUncachedFplReads,
 } from "@pbd/server/fpl/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -28,17 +29,41 @@ const stubFetch = (response: Partial<Response>): void => {
   )
 }
 
+const respondInTurn = (...bodies: unknown[]): void => {
+  const fetchMock = vi.fn()
+  for (const body of bodies)
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: "OK",
+      headers: new Headers(),
+      json: async () => body,
+    })
+  vi.stubGlobal("fetch", fetchMock)
+}
+
+const revalidateOfCall = (callIndex: number): unknown =>
+  vi.mocked(fetch).mock.calls[callIndex]?.[1]?.next?.revalidate
+
+const rejectionOf = async (pending: Promise<unknown>): Promise<unknown> =>
+  pending.then(
+    () => undefined,
+    (rejection: unknown) => rejection,
+  )
+
 const simulateNetworkFetch = (): void => {
   vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValueOnce(NETWORK_FETCH_MS)
 }
 
 let log: ReturnType<typeof vi.spyOn>
 let error: ReturnType<typeof vi.spyOn>
+let warn: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   vi.stubEnv("FPL_LOG_CACHE", "")
   log = vi.spyOn(console, "log").mockImplementation(() => {})
   error = vi.spyOn(console, "error").mockImplementation(() => {})
+  warn = vi.spyOn(console, "warn").mockImplementation(() => {})
 })
 
 afterEach(() => {
@@ -209,7 +234,7 @@ describe("Premier League fetch", () => {
     )
   })
 
-  it("rejects a body that doesn't match its schema as a bad gateway", async () => {
+  it("rejects a body that still doesn't match its schema when read again", async () => {
     stubFetch({ json: async () => ({ stats: { attPenGoal: "one" } }) })
 
     await expect(
@@ -218,6 +243,61 @@ describe("Premier League fetch", () => {
       code: "BAD_GATEWAY",
       message: "Premier League API returned an unexpected shape",
     })
+    expect(fetch).toHaveBeenCalledTimes(2)
     expect(error).toHaveBeenCalledTimes(1)
+  })
+
+  it("reads a body that fails its schema again past the cache, warning rather than erroring", async () => {
+    respondInTurn({ stats: { attPenGoal: "one" } }, { stats: { attPenGoal: 1 } })
+
+    const result = await fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema)
+
+    expect(result).toEqual({ stats: { attPenGoal: 1 } })
+    expect(revalidateOfCall(1)).toBe(0)
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(error).not.toHaveBeenCalled()
+  })
+
+  it("doesn't ask again when the request itself failed", async () => {
+    stubFetch({ ok: false, status: 503, statusText: "Service Unavailable" })
+
+    await expect(
+      fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+    ).rejects.toMatchObject({ code: "BAD_GATEWAY" })
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't ask again inside an uncached scope, where the first read already skipped the cache", async () => {
+    stubFetch({ json: async () => ({ stats: { attPenGoal: "one" } }) })
+
+    await expect(
+      withUncachedFplReads(() =>
+        fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+      ),
+    ).rejects.toMatchObject({ code: "BAD_GATEWAY" })
+    expect(warn).not.toHaveBeenCalled()
+    expect(error).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("isRateLimited", () => {
+  it("recognises a refusal for making too many requests", async () => {
+    stubFetch({ ok: false, status: 429, statusText: "Too Many Requests" })
+
+    const rejection = await rejectionOf(
+      fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+    )
+
+    expect(isRateLimited(rejection)).toBe(true)
+  })
+
+  it("doesn't treat other upstream failures as a refusal", async () => {
+    stubFetch({ ok: false, status: 503, statusText: "Service Unavailable" })
+
+    const rejection = await rejectionOf(
+      fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+    )
+
+    expect(isRateLimited(rejection)).toBe(false)
   })
 })

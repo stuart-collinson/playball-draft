@@ -40,6 +40,22 @@ export const SERVER_TTL = {
 
 const CACHE_REPLAY_MAX_MS = 20
 
+const TOO_MANY_REQUESTS_STATUS = 429
+
+const BYPASS_DATA_CACHE = 0
+
+class UpstreamStatusError extends TRPCError {
+  readonly status: number
+
+  constructor(upstream: Upstream, res: Response) {
+    super({
+      code: "BAD_GATEWAY",
+      message: `${upstream.name} API error: ${res.status} ${res.statusText}`,
+    })
+    this.status = res.status
+  }
+}
+
 const uncachedReads = new AsyncLocalStorage<UncachedReads>()
 
 const logEdgeHeaders = (
@@ -80,11 +96,7 @@ const timedFetch = async (
 
 const readJson = async (upstream: Upstream, url: string, revalidate: number): Promise<unknown> => {
   const res = await timedFetch(upstream, url, revalidate)
-  if (!res.ok)
-    throw new TRPCError({
-      code: "BAD_GATEWAY",
-      message: `${upstream.name} API error: ${res.status} ${res.statusText}`,
-    })
+  if (!res.ok) throw new UpstreamStatusError(upstream, res)
   return res.json()
 }
 
@@ -99,20 +111,33 @@ const readOncePerScope = async (
   return structuredClone(await read)
 }
 
-const fetchFrom = async <T>(
+const readParsed = async <T>(
   upstream: Upstream,
   url: string,
   revalidate: number,
   parse: (body: unknown) => T,
 ): Promise<T> => {
   const reads = uncachedReads.getStore()
+  const body = reads
+    ? await readOncePerScope(upstream, reads, url, revalidate)
+    : await readJson(upstream, url, revalidate)
+  return parse(body)
+}
+
+const logFailure = (upstream: Upstream, url: string, error: unknown): void => {
+  console.error(`[${upstream.logTag}] ${url} failed: ${describeFailure(error)}`)
+}
+
+const fetchFrom = async <T>(
+  upstream: Upstream,
+  url: string,
+  revalidate: number,
+  parse: (body: unknown) => T,
+): Promise<T> => {
   try {
-    const body = reads
-      ? await readOncePerScope(upstream, reads, url, revalidate)
-      : await readJson(upstream, url, revalidate)
-    return parse(body)
+    return await readParsed(upstream, url, revalidate, parse)
   } catch (error) {
-    console.error(`[${upstream.logTag}] ${url} failed: ${describeFailure(error)}`)
+    logFailure(upstream, url, error)
     throw error
   }
 }
@@ -128,12 +153,9 @@ export const fetchFplSafe = async <T>(url: string, revalidate: number): Promise<
   }
 }
 
-export const fetchPremierLeague = <Schema extends z.ZodTypeAny>(
-  url: string,
-  revalidate: number,
-  schema: Schema,
-): Promise<z.infer<Schema>> =>
-  fetchFrom(PREMIER_LEAGUE, url, revalidate, (body) => {
+const parseAgainst =
+  <Schema extends z.ZodTypeAny>(schema: Schema) =>
+  (body: unknown): z.infer<Schema> => {
     const parsed = schema.safeParse(body)
     if (!parsed.success)
       throw new TRPCError({
@@ -142,7 +164,33 @@ export const fetchPremierLeague = <Schema extends z.ZodTypeAny>(
         cause: parsed.error,
       })
     return parsed.data
-  })
+  }
 
-export const isUnexpectedShape = (error: unknown): boolean =>
+const isUnexpectedShape = (error: unknown): boolean =>
   error instanceof TRPCError && error.cause instanceof ZodError
+
+const canReadAgainUncached = (error: unknown): boolean =>
+  isUnexpectedShape(error) && !uncachedReads.getStore()
+
+export const isRateLimited = (error: unknown): boolean =>
+  error instanceof UpstreamStatusError && error.status === TOO_MANY_REQUESTS_STATUS
+
+export const fetchPremierLeague = async <Schema extends z.ZodTypeAny>(
+  url: string,
+  revalidate: number,
+  schema: Schema,
+): Promise<z.infer<Schema>> => {
+  const parse = parseAgainst(schema)
+  try {
+    return await readParsed(PREMIER_LEAGUE, url, revalidate, parse)
+  } catch (error) {
+    if (!canReadAgainUncached(error)) {
+      logFailure(PREMIER_LEAGUE, url, error)
+      throw error
+    }
+    console.warn(
+      `[${PREMIER_LEAGUE.logTag}] ${url} came back in an unexpected shape, so it is read again past the cache: ${describeFailure(error)}`,
+    )
+    return fetchFrom(PREMIER_LEAGUE, url, BYPASS_DATA_CACHE, parse)
+  }
+}

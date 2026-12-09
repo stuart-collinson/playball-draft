@@ -10,6 +10,8 @@ import type {
 
 type SetPieceWeek = { starterGoals: number; scoringFixtures: ScoringFixture[] }
 
+type LookupLimits = { giveUpAt: number; isRefusal: (error: unknown) => boolean }
+
 export const NO_SET_PIECE_GOALS: SetPieceGoals = { penaltyGoals: 0, freeKickGoals: 0 }
 
 export const toMatchPlayer = ({
@@ -19,17 +21,22 @@ export const toMatchPlayer = ({
 }: ScoringFixture): MatchPlayer | null =>
   matchCode === null || playerCode === null ? null : { matchCode, playerCode, kickoffTime }
 
-export const lookUpSetPieceGoals =
-  (fetchGoals: (matchPlayer: MatchPlayer) => Promise<SetPieceGoals>, giveUpAt: number) =>
-  async (matchPlayer: MatchPlayer): Promise<MatchPlayerLookup> => {
+export const lookUpSetPieceGoals = (
+  fetchGoals: (matchPlayer: MatchPlayer) => Promise<SetPieceGoals>,
+  { giveUpAt, isRefusal }: LookupLimits,
+) => {
+  let refused = false
+  return async (matchPlayer: MatchPlayer): Promise<MatchPlayerLookup> => {
     const remainingMs = giveUpAt - Date.now()
-    if (remainingMs <= 0) return { matchPlayer, goals: null }
+    if (refused || remainingMs <= 0) return { matchPlayer, goals: null }
     try {
       return { matchPlayer, goals: await settleBy(fetchGoals(matchPlayer), remainingMs, null) }
-    } catch {
+    } catch (error) {
+      if (isRefusal(error)) refused = true
       return { matchPlayer, goals: null }
     }
   }
+}
 
 const failedLookups = (lookups: MatchPlayerLookup[]): MatchPlayerLookup[] =>
   lookups.filter((lookup) => lookup.goals === null)

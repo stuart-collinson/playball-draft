@@ -10,6 +10,7 @@ import {
   toMatchPlayer,
   uniqueMatchPlayers,
 } from "@pbd/lib/fpl/stats/setPieceGoals"
+import { isRateLimited } from "@pbd/server/fpl/client"
 import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
 import { fetchSetPieceGoalsInMatch } from "@pbd/server/premierLeague/matchStats"
@@ -64,7 +65,7 @@ export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<SetPieceG
   const lookups = await mapWithConcurrency(
     uniqueMatchPlayers(scoringFixtures.flatMap((fixture) => toMatchPlayer(fixture) ?? [])),
     PREMIER_LEAGUE_REQUESTS_IN_FLIGHT,
-    lookUpSetPieceGoals(fetchSetPieceGoalsInMatch, giveUpAt),
+    lookUpSetPieceGoals(fetchSetPieceGoalsInMatch, { giveUpAt, isRefusal: isRateLimited }),
   )
 
   const goalsByMatchPlayer = new Map(

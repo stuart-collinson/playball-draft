@@ -160,6 +160,9 @@ describe("matchCoverage", () => {
 describe("lookUpSetPieceGoals", () => {
   const NOW = 1_000_000
   const PENALTY = { penaltyGoals: 1, freeKickGoals: 0 }
+  const REFUSED = new Error("rate limited")
+  const isRefusal = (error: unknown): boolean => error === REFUSED
+  const limitsUntil = (giveUpAt: number) => ({ giveUpAt, isRefusal })
 
   afterEach(() => {
     vi.useRealTimers()
@@ -168,7 +171,7 @@ describe("lookUpSetPieceGoals", () => {
 
   it("records what the Premier League returned for the player", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW)
-    const lookUp = lookUpSetPieceGoals(async () => PENALTY, NOW + 1)
+    const lookUp = lookUpSetPieceGoals(async () => PENALTY, limitsUntil(NOW + 1))
 
     const result = await lookUp(matchPlayer(100, 7))
 
@@ -177,9 +180,12 @@ describe("lookUpSetPieceGoals", () => {
 
   it("marks the match unavailable when the request fails", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW)
-    const lookUp = lookUpSetPieceGoals(async () => {
-      throw new Error("upstream refused")
-    }, NOW + 1)
+    const lookUp = lookUpSetPieceGoals(
+      async () => {
+        throw new Error("upstream failed")
+      },
+      limitsUntil(NOW + 1),
+    )
 
     const result = await lookUp(matchPlayer(100, 7))
 
@@ -189,7 +195,7 @@ describe("lookUpSetPieceGoals", () => {
   it("gives up on a lookup still running when the budget runs out", async () => {
     vi.useFakeTimers()
     const stalled = (): Promise<SetPieceGoals> => new Promise(() => {})
-    const lookUp = lookUpSetPieceGoals(stalled, Date.now() + 1000)
+    const lookUp = lookUpSetPieceGoals(stalled, limitsUntil(Date.now() + 1000))
 
     const pending = lookUp(matchPlayer(100, 7))
     await vi.advanceTimersByTimeAsync(1000)
@@ -200,11 +206,37 @@ describe("lookUpSetPieceGoals", () => {
   it("stops asking once the time budget is spent", async () => {
     vi.spyOn(Date, "now").mockReturnValue(NOW)
     const fetchGoals = vi.fn(async () => PENALTY)
-    const lookUp = lookUpSetPieceGoals(fetchGoals, NOW)
+    const lookUp = lookUpSetPieceGoals(fetchGoals, limitsUntil(NOW))
 
     const result = await lookUp(matchPlayer(100, 7))
 
     expect(result.goals).toBeNull()
     expect(fetchGoals).not.toHaveBeenCalled()
+  })
+
+  it("stops asking once the Premier League refuses a lookup", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW)
+    const fetchGoals = vi.fn().mockRejectedValueOnce(REFUSED).mockResolvedValue(PENALTY)
+    const lookUp = lookUpSetPieceGoals(fetchGoals, limitsUntil(NOW + 1))
+
+    await lookUp(matchPlayer(100, 7))
+    const afterRefusal = await lookUp(matchPlayer(101, 8))
+
+    expect(afterRefusal.goals).toBeNull()
+    expect(fetchGoals).toHaveBeenCalledTimes(1)
+  })
+
+  it("keeps asking after a failure that wasn't a refusal", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(NOW)
+    const fetchGoals = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("not found"))
+      .mockResolvedValue(PENALTY)
+    const lookUp = lookUpSetPieceGoals(fetchGoals, limitsUntil(NOW + 1))
+
+    await lookUp(matchPlayer(100, 7))
+    const afterFailure = await lookUp(matchPlayer(101, 8))
+
+    expect(afterFailure.goals).toEqual(PENALTY)
   })
 })
