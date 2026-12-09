@@ -36,6 +36,7 @@ export const ManagerOfTheMonthView = ({ leagueIds }: Props): JSX.Element => {
     )
 
   const liveEvent = liveEventIn(month, data.countedEvents, currentEvent)
+  const playingEvent = gameState?.isGameweekActive ? liveEvent : null
 
   const selectMonth = (monthKey: string): void => {
     const params = new URLSearchParams(searchParams.toString())
@@ -45,7 +46,12 @@ export const ManagerOfTheMonthView = ({ leagueIds }: Props): JSX.Element => {
 
   return (
     <div className="flex flex-col gap-4">
-      <MonthStepper months={months} month={month} liveEvent={liveEvent} onSelect={selectMonth} />
+      <MonthStepper
+        months={months}
+        month={month}
+        playingEvent={playingEvent}
+        onSelect={selectMonth}
+      />
       {liveEvent === null ? (
         <MonthStandings managers={data.managers} monthKey={month.key} livePoints={NO_LIVE_POINTS} />
       ) : (

@@ -3,12 +3,15 @@ import type { FplEvent } from "@pbd/types/fpl.types"
 import type {
   GameweekMonth,
   ManagerMonthPoints,
+  ManagerOfTheMonth,
   MonthStanding,
 } from "@pbd/types/managerOfTheMonth.types"
 
 type DatedGameweek = Pick<FplEvent, "id" | "deadline_time">
 
-type FlaggedGameweek = Pick<FplEvent, "id" | "finished">
+type NumberedGameweek = Pick<FplEvent, "id">
+
+type TotalsProgress = Pick<ManagerOfTheMonth, "countedEvents" | "provisionalEvents">
 
 type ScoredGameweek = { event: number; points: number }
 
@@ -51,15 +54,15 @@ export const groupGameweeksByMonth = (gameweeks: DatedGameweek[]): GameweekMonth
 }
 
 export const countedEventIds = (
-  gameweeks: FlaggedGameweek[],
+  gameweeks: NumberedGameweek[],
   currentEvent: number | null,
 ): number[] =>
-  gameweeks
-    .filter(
-      (gameweek) => gameweek.finished || (currentEvent !== null && gameweek.id < currentEvent),
-    )
-    .map((gameweek) => gameweek.id)
-    .sort((first, second) => first - second)
+  currentEvent === null
+    ? []
+    : gameweeks
+        .map((gameweek) => gameweek.id)
+        .filter((event) => event < currentEvent)
+        .sort((first, second) => first - second)
 
 export const sumPointsByMonth = (
   rows: ScoredGameweek[],
@@ -98,10 +101,13 @@ export const liveEventIn = (
     ? currentEvent
     : null
 
-export const trailsCurrentGameweek = (
-  countedEvents: number[],
+const trailsCurrentGameweek = (countedEvents: number[], currentEvent: number | null): boolean =>
+  currentEvent !== null && currentEvent > 1 && !countedEvents.includes(currentEvent - 1)
+
+export const totalsNeedRefresh = (
+  { countedEvents, provisionalEvents }: TotalsProgress,
   currentEvent: number | null,
-): boolean => currentEvent !== null && currentEvent > 1 && !countedEvents.includes(currentEvent - 1)
+): boolean => provisionalEvents.length > 0 || trailsCurrentGameweek(countedEvents, currentEvent)
 
 export const gameweekRangeLabel = (month: GameweekMonth): string => {
   const first = month.events[0]

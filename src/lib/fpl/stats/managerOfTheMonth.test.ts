@@ -7,7 +7,7 @@ import {
   resolveMonth,
   startedMonths,
   sumPointsByMonth,
-  trailsCurrentGameweek,
+  totalsNeedRefresh,
 } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import type { GameweekMonth, ManagerMonthPoints } from "@pbd/types/managerOfTheMonth.types"
 import { describe, expect, it } from "vitest"
@@ -97,40 +97,22 @@ describe("groupGameweeksByMonth", () => {
 })
 
 describe("countedEventIds", () => {
-  it("counts a gameweek before the current one even while FPL has not marked it finished", () => {
-    const gameweeks = [
-      { id: 16, finished: true },
-      { id: 17, finished: false },
-      { id: 18, finished: false },
-    ]
-
-    const counted = countedEventIds(gameweeks, 18)
+  it("counts every gameweek before the current one", () => {
+    const counted = countedEventIds([{ id: 18 }, { id: 16 }, { id: 17 }], 18)
 
     expect(counted).toEqual([16, 17])
   })
 
-  it("counts the current gameweek only once FPL marks it finished", () => {
-    const gameweeks = [
-      { id: 14, finished: true },
-      { id: 15, finished: false },
-    ]
+  it("never counts the current gameweek, so its score always comes from the league table's live figure", () => {
+    const counted = countedEventIds([{ id: 14 }, { id: 15 }, { id: 16 }], 15)
 
-    expect(countedEventIds(gameweeks, 15)).toEqual([14])
-    expect(countedEventIds([...gameweeks.slice(0, 1), { id: 15, finished: true }], 15)).toEqual([
-      14, 15,
-    ])
+    expect(counted).toEqual([14])
   })
 
-  it("counts only finished gameweeks when there is no current gameweek", () => {
-    const counted = countedEventIds(
-      [
-        { id: 2, finished: false },
-        { id: 1, finished: true },
-      ],
-      null,
-    )
+  it("counts nothing before the season has a current gameweek", () => {
+    const counted = countedEventIds([{ id: 1 }, { id: 2 }], null)
 
-    expect(counted).toEqual([1])
+    expect(counted).toEqual([])
   })
 })
 
@@ -196,7 +178,7 @@ describe("liveEventIn", () => {
     expect(liveEvent).toBe(15)
   })
 
-  it("returns nothing once the totals count the current gameweek, so its points are not added twice", () => {
+  it("returns nothing when the totals already count the gameweek the page thinks is current, so it is not added twice", () => {
     const liveEvent = liveEventIn(DECEMBER, [13, 14, 15], 15)
 
     expect(liveEvent).toBeNull()
@@ -209,28 +191,36 @@ describe("liveEventIn", () => {
   })
 })
 
-describe("trailsCurrentGameweek", () => {
-  it("flags totals that still leave out the gameweek before the current one", () => {
-    const trailing = trailsCurrentGameweek([13, 14], 16)
+describe("totalsNeedRefresh", () => {
+  it("asks for fresh totals while they still leave out the gameweek before the current one", () => {
+    const needsRefresh = totalsNeedRefresh({ countedEvents: [13, 14], provisionalEvents: [] }, 16)
 
-    expect(trailing).toBe(true)
+    expect(needsRefresh).toBe(true)
   })
 
-  it("is satisfied once every gameweek before the current one is counted", () => {
-    const trailing = trailsCurrentGameweek([13, 14, 15], 16)
+  it("asks for fresh totals while a counted gameweek is still waiting for FPL to finish it", () => {
+    const needsRefresh = totalsNeedRefresh(
+      { countedEvents: [13, 14, 15], provisionalEvents: [15] },
+      16,
+    )
 
-    expect(trailing).toBe(false)
+    expect(needsRefresh).toBe(true)
   })
 
-  it("is satisfied while the current gameweek itself is still being played", () => {
-    const trailing = trailsCurrentGameweek([13, 14], 15)
+  it("is satisfied once every gameweek before the current one is counted and finished", () => {
+    const needsRefresh = totalsNeedRefresh(
+      { countedEvents: [13, 14, 15], provisionalEvents: [] },
+      16,
+    )
 
-    expect(trailing).toBe(false)
+    expect(needsRefresh).toBe(false)
   })
 
-  it("never flags the opening gameweek or a season with no current gameweek", () => {
-    expect(trailsCurrentGameweek([], 1)).toBe(false)
-    expect(trailsCurrentGameweek([], null)).toBe(false)
+  it("never asks during the opening gameweek or before the season has a current gameweek", () => {
+    const settled = { countedEvents: [], provisionalEvents: [] }
+
+    expect(totalsNeedRefresh(settled, 1)).toBe(false)
+    expect(totalsNeedRefresh(settled, null)).toBe(false)
   })
 })
 

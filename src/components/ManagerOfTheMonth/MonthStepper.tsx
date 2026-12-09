@@ -9,7 +9,7 @@ import type { JSX } from "react"
 type Props = {
   months: GameweekMonth[]
   month: GameweekMonth
-  liveEvent: number | null
+  playingEvent: number | null
   onSelect: (monthKey: string) => void
 }
 
@@ -33,7 +33,7 @@ const StepButton = ({ target, label, icon: Icon, onSelect }: StepButtonProps): J
   </Button>
 )
 
-export const MonthStepper = ({ months, month, liveEvent, onSelect }: Props): JSX.Element => {
+export const MonthStepper = ({ months, month, playingEvent, onSelect }: Props): JSX.Element => {
   const index = months.findIndex((candidate) => candidate.key === month.key)
 
   return (
@@ -48,7 +48,7 @@ export const MonthStepper = ({ months, month, liveEvent, onSelect }: Props): JSX
         <span className="text-lg font-bold text-foreground">{month.label}</span>
         <span className="text-xs tabular-nums text-muted-foreground">
           {gameweekRangeLabel(month)}
-          {liveEvent !== null && ` · GW${liveEvent} live`}
+          {playingEvent !== null && ` · GW${playingEvent} live`}
         </span>
       </div>
       <StepButton

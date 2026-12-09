@@ -1,4 +1,4 @@
-import { trailsCurrentGameweek } from "@pbd/lib/fpl/stats/managerOfTheMonth"
+import { totalsNeedRefresh } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import { FRESHNESS } from "@pbd/lib/freshness"
 import { seconds } from "@pbd/lib/time"
 import type { useTRPC } from "@pbd/trpc/react"
@@ -114,7 +114,7 @@ export const managerOfTheMonthOptions = (
   trpc.fpl.managerOfTheMonth.queryOptions(input, {
     ...FRESHNESS.gameweek,
     refetchInterval: ({ state }) =>
-      state.data && trailsCurrentGameweek(state.data.countedEvents, currentEvent)
+      state.data && totalsNeedRefresh(state.data, currentEvent)
         ? MONTHLY_TOTALS_CATCH_UP_INTERVAL
         : false,
   })
