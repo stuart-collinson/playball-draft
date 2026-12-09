@@ -139,6 +139,12 @@
   --color-cupfinal-turf: oklch(41% 0.1 158);
   --color-cupfinal-turf-deep: oklch(36% 0.09 158);
 
+  --color-motm-stage: oklch(14% 0.022 250);
+  --color-motm-gold: oklch(85% 0.15 86);
+  --color-motm-silver: oklch(87% 0.015 255);
+  --color-motm-bronze: oklch(70% 0.11 56);
+  --color-motm-emerald: oklch(78% 0.17 160);
+
   --animate-fade-up-delay-2: fade-up 0.6s 0.3s ease both;
   --animate-fade-up-delay-3: fade-up 0.6s 0.45s ease both;
   --animate-fade-up-delay-4: fade-up 0.6s 0.6s ease both;
@@ -165,6 +171,10 @@
   --animate-cupfinal-sweep: cupfinal-sweep 7s ease-in-out infinite alternate;
   --animate-cupfinal-glow: cupfinal-glow 3.2s ease-in-out infinite alternate;
   --animate-cupfinal-ticker: cupfinal-ticker 9s linear infinite;
+
+  --animate-motm-orbit: motm-orbit 7s linear infinite;
+  --animate-motm-sweep: motm-sweep 6s ease-in-out infinite alternate;
+  --animate-motm-glow: motm-glow 2.8s ease-in-out infinite alternate;
 }
 
 @keyframes fade-up {
@@ -335,6 +345,32 @@
   }
   to {
     transform: translateY(100%);
+  }
+}
+
+@keyframes motm-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes motm-sweep {
+  from {
+    transform: rotate(-9deg);
+  }
+  to {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes motm-glow {
+  from {
+    opacity: 0.5;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
   }
 }
 
@@ -797,4 +833,81 @@
   box-shadow: inset 0 0 44px color-mix(in oklab, var(--color-cupfinal-midnight) 75%, transparent), 0
     0 0 1px color-mix(in oklab, var(--color-cupfinal-electric) 35%, transparent), 0 20px 44px -14px
     color-mix(in oklab, var(--color-cupfinal-electric) 45%, transparent);
+}
+
+@utility motm-stage {
+  background-color: var(--color-motm-stage);
+  background-image: radial-gradient(
+      ellipse 75% 55% at 50% 0%,
+      color-mix(in oklab, var(--motm-accent) 24%, transparent),
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 90% 45% at 50% 100%,
+      color-mix(in oklab, var(--motm-accent) 12%, transparent),
+      transparent 70%
+    ), linear-gradient(to bottom, var(--color-card), var(--color-motm-stage));
+}
+
+@utility motm-floor {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--color-foreground) 12%, transparent) 0 1px,
+    transparent 1.5px
+  );
+  background-size: 14px 14px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black, transparent 75%);
+}
+
+@utility motm-beam {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--motm-accent) 42%, transparent),
+    transparent 85%
+  );
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+  filter: blur(10px);
+  mix-blend-mode: screen;
+  transform-origin: top center;
+}
+
+@utility motm-halo {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--motm-accent) 55%, transparent),
+    transparent 68%
+  );
+}
+
+@utility motm-ring {
+  background-image: conic-gradient(
+    from 0deg,
+    var(--motm-accent),
+    transparent 22%,
+    color-mix(in oklab, var(--motm-accent) 55%, white) 50%,
+    transparent 78%,
+    var(--motm-accent)
+  );
+}
+
+@utility motm-plinth {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--motm-step) 28%, transparent),
+    color-mix(in oklab, var(--motm-step) 6%, transparent) 70%,
+    transparent
+  );
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--motm-step) 75%, transparent);
+}
+
+@utility motm-gilt {
+  background-image: linear-gradient(
+    to bottom,
+    white,
+    var(--motm-accent) 55%,
+    color-mix(in oklab, var(--motm-accent) 70%, black)
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

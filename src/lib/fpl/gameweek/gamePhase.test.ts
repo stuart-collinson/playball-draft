@@ -3,6 +3,7 @@ import {
   findNextDeadline,
   firstOpenEventId,
   isGameweekActive,
+  isGameweekSettled,
 } from "@pbd/lib/fpl/gameweek/gamePhase"
 import type { EventLiveFixture, FplEvent, FplGame } from "@pbd/types/fpl.types"
 import { describe, expect, it } from "vitest"
@@ -291,6 +292,30 @@ describe("firstOpenEventId", () => {
 
   it("returns null when there are no events", () => {
     expect(firstOpenEventId([], new Date("2026-08-14T12:00:00Z"))).toBeNull()
+  })
+})
+
+describe("isGameweekSettled", () => {
+  const game = (overrides: Partial<FplGame>): FplGame => ({
+    current_event: 14,
+    current_event_finished: true,
+    next_event: 15,
+    processing_status: "n",
+    trades_time_for_approval: false,
+    waivers_processed: false,
+    ...overrides,
+  })
+
+  it("is settled once FPL has finished the gameweek and stopped processing it", () => {
+    expect(isGameweekSettled(game({}))).toBe(true)
+  })
+
+  it("is not settled while the gameweek is still being played", () => {
+    expect(isGameweekSettled(game({ current_event_finished: false }))).toBe(false)
+  })
+
+  it("is not settled while FPL is still processing the finished gameweek", () => {
+    expect(isGameweekSettled(game({ processing_status: "y" }))).toBe(false)
   })
 })
 

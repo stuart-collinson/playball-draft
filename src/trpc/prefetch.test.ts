@@ -70,6 +70,13 @@ describe("prefetchStatQuery", () => {
     ])
   })
 
+  it("warms the one manager of the month snapshot the view reads", async () => {
+    await prefetchStatQuery("manager-of-the-month", BOTH_LEAGUES)
+
+    expect(prefetchedKeys.map(procedurePath)).toEqual(["fpl.managerOfTheMonth"])
+    expect(inputsFor("fpl.managerOfTheMonth")).toEqual([{ leagueIds: BOTH_LEAGUES }])
+  })
+
   it("forwards the waiver spec fields the waivers table passes to its hook", async () => {
     await prefetchStatQuery("one-week-wonders", BOTH_LEAGUES)
 

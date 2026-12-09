@@ -1,6 +1,7 @@
 "use client"
 
 import { LeagueStack } from "@pbd/components/LeagueStack/LeagueStack"
+import { ManagerOfTheMonthView } from "@pbd/components/ManagerOfTheMonth/ManagerOfTheMonthView"
 import { ChartSkeleton } from "@pbd/components/Stats/ChartSkeleton"
 import { FreeAgentXiView } from "@pbd/components/Stats/FreeAgentXiView"
 import { RivalryGrid } from "@pbd/components/Stats/RivalryGrid"
@@ -87,5 +88,7 @@ export const StatView = ({ stat, leagueIds }: Props): JSX.Element => {
       return <SurvivalStreakTable leagueIds={leagueIds} />
     case "overPerformance":
       return <OverPerformanceTable leagueIds={leagueIds} />
+    case "managerOfTheMonth":
+      return <ManagerOfTheMonthView leagueIds={leagueIds} />
   }
 }

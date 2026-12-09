@@ -1,6 +1,9 @@
+import { keepLastScoredGameweek } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import { FRESHNESS } from "@pbd/lib/freshness"
 import type { useTRPC } from "@pbd/trpc/react"
 import type { RouterInput } from "@pbd/types/api.types"
+import type { ManagerOfTheMonth } from "@pbd/types/managerOfTheMonth.types"
+import { replaceEqualDeep } from "@tanstack/react-query"
 
 type Trpc = ReturnType<typeof useTRPC>
 
@@ -100,6 +103,19 @@ export const positionHistoryOptions = (
 ) => ({
   ...trpc.fpl.positionHistory.queryOptions(input),
   ...FRESHNESS.gameweek,
+})
+
+export const managerOfTheMonthOptions = (
+  trpc: Trpc,
+  input: RouterInput["fpl"]["managerOfTheMonth"],
+) => ({
+  ...trpc.fpl.managerOfTheMonth.queryOptions(input),
+  ...FRESHNESS.live,
+  structuralSharing: (previous: unknown, next: unknown) =>
+    replaceEqualDeep(
+      previous,
+      keepLastScoredGameweek(previous as ManagerOfTheMonth | undefined, next as ManagerOfTheMonth),
+    ),
 })
 
 export const draftChoicesOptions = (trpc: Trpc, leagueId: number) => ({

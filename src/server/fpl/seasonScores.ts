@@ -5,7 +5,11 @@ import { managerNameForApiId } from "@pbd/lib/people"
 import { fetchBootstrapStatic, finishedEventIds } from "@pbd/server/fpl/bootstrap"
 import { SERVER_TTL, fetchFpl } from "@pbd/server/fpl/client"
 import { fetchLeagueDetails } from "@pbd/server/fpl/leagueData"
-import type { EntryHistoryResponse, LeagueDetailsResponse } from "@pbd/types/fpl.types"
+import type {
+  BootstrapStaticResponse,
+  EntryHistoryResponse,
+  LeagueDetailsResponse,
+} from "@pbd/types/fpl.types"
 import type { SeasonEntryMeta } from "@pbd/types/seasonScores.types"
 
 type SeasonScoreRow = {
@@ -53,16 +57,25 @@ type SeasonScoresWithLeagues = {
   leagueDetails: LeagueDetailsResponse[]
 }
 
-export const fetchSeasonScoresWithLeagues = async (
+type ScoredEventsPicker = (bootstrap: BootstrapStaticResponse) => number[]
+
+type ScoredSeason = {
+  scoredEvents: number[]
+  entries: SeasonEntry[]
+  leagueDetails: LeagueDetailsResponse[]
+}
+
+const fetchScoredSeason = async (
   leagueIds: number[],
-): Promise<SeasonScoresWithLeagues> => {
+  pickScoredEvents: ScoredEventsPicker,
+): Promise<ScoredSeason> => {
   const [allDetails, bootstrap] = await Promise.all([
     Promise.all(leagueIds.map(fetchLeagueDetails)),
     fetchBootstrapStatic(),
   ])
 
-  const finishedEvents = finishedEventIds(bootstrap)
-  const finishedSet = new Set(finishedEvents)
+  const scoredEvents = pickScoredEvents(bootstrap)
+  const scoredSet = new Set(scoredEvents)
 
   const entriesWithLeague = allDetails.flatMap((details, index) =>
     details.league_entries.map((entry) => ({
@@ -90,7 +103,7 @@ export const fetchSeasonScoresWithLeagues = async (
     ),
     teamName: entry.entry_name,
     rows: (histories[index]?.history ?? [])
-      .filter((row) => finishedSet.has(row.event))
+      .filter((row) => scoredSet.has(row.event))
       .sort((a, b) => a.event - b.event)
       .map((row) => ({
         event: row.event,
@@ -99,8 +112,27 @@ export const fetchSeasonScoresWithLeagues = async (
       })),
   }))
 
-  return { season: { finishedEvents, entries }, leagueDetails: allDetails }
+  return { scoredEvents, entries, leagueDetails: allDetails }
 }
+
+export const fetchSeasonScoresWithLeagues = async (
+  leagueIds: number[],
+): Promise<SeasonScoresWithLeagues> => {
+  const { scoredEvents, entries, leagueDetails } = await fetchScoredSeason(
+    leagueIds,
+    finishedEventIds,
+  )
+  return { season: { finishedEvents: scoredEvents, entries }, leagueDetails }
+}
+
+export const fetchSeasonEntriesForEveryGameweek = async (
+  leagueIds: number[],
+): Promise<SeasonEntry[]> =>
+  (
+    await fetchScoredSeason(leagueIds, (bootstrap) =>
+      bootstrap.events.data.map((event) => event.id),
+    )
+  ).entries
 
 export const fetchSeasonScores = async (leagueIds: number[]): Promise<SeasonScores> =>
   (await fetchSeasonScoresWithLeagues(leagueIds)).season

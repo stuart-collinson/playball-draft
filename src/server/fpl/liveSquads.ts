@@ -13,7 +13,10 @@ import { fetchLeagueDetails } from "@pbd/server/fpl/leagueData"
 import type { EntryEventPicksResponse, EventLiveResponse, FplGame } from "@pbd/types/fpl.types"
 import type { EventSquads, LiveSquads } from "@pbd/types/liveSquads.types"
 
-const fetchEventSquads = async (leagueIds: number[], event: number): Promise<EventSquads> => {
+export const fetchEventSquads = async (
+  leagueIds: number[],
+  event: number,
+): Promise<EventSquads> => {
   const [leagueDetails, bootstrap, live] = await Promise.all([
     Promise.all(leagueIds.map(fetchLeagueDetails)),
     fetchBootstrapStatic(),
