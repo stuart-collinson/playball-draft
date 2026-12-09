@@ -8,13 +8,39 @@ import { fetchBootstrapStatic } from "@pbd/server/fpl/bootstrap"
 import { SERVER_TTL, fetchFpl } from "@pbd/server/fpl/client"
 import { fetchEventSquads } from "@pbd/server/fpl/liveSquads"
 import { fetchSeasonEntriesForEveryGameweek } from "@pbd/server/fpl/seasonScores"
-import type { FplGame } from "@pbd/types/fpl.types"
+import type { SeasonEntry } from "@pbd/server/fpl/seasonScores"
+import type { FplGame, Standing } from "@pbd/types/fpl.types"
 import type { EventSquads } from "@pbd/types/liveSquads.types"
 import type { ManagerOfTheMonth } from "@pbd/types/managerOfTheMonth.types"
 import { TRPCError } from "@trpc/server"
 
-const scoreGameweek = (squads: EventSquads): Record<number, number> => {
-  const standings = squads.leagueDetails.flatMap((details) => details.standings)
+const NOTHING_SCORED_BEFORE_KICK_OFF: Record<number, number> = {}
+
+const unscorable = (event: number, reason: string): TRPCError =>
+  new TRPCError({
+    code: "INTERNAL_SERVER_ERROR",
+    message: `Manager of the Month cannot score GW${event}: ${reason}`,
+  })
+
+const assertSameManagers = (entries: SeasonEntry[], squads: EventSquads): void => {
+  const historyIds = new Set(entries.map((entry) => entry.entryApiId))
+  const squadIds = new Set(squads.squads.map((squad) => squad.entryApiId))
+  const unmatched = [...historyIds, ...squadIds].filter(
+    (entryApiId) => !historyIds.has(entryApiId) || !squadIds.has(entryApiId),
+  )
+  if (unmatched.length > 0)
+    throw unscorable(
+      squads.event,
+      `the season history and the live squads disagree on league entries ${unmatched.join(", ")}, so a league did not load`,
+    )
+}
+
+const assertLiveDataLoaded = (squads: EventSquads): void => {
+  if (squads.fixtures.length === 0)
+    throw unscorable(squads.event, "its live fixtures and player points did not load")
+}
+
+const assertEverySquadScorable = (squads: EventSquads, standings: Standing[]): void => {
   const officialTotals = new Map(
     standings.map((standing) => [standing.league_entry, standing.event_total]),
   )
@@ -23,20 +49,28 @@ const scoreGameweek = (squads: EventSquads): Record<number, number> => {
     .map((squad) => squad.entryApiId)
 
   if (unscored.length > 0)
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: `GW${squads.event} picks did not load for league entries ${unscored.join(", ")} and FPL has no official score for them yet, so Manager of the Month would show them on zero`,
-    })
+    throw unscorable(
+      squads.event,
+      `picks did not load for league entries ${unscored.join(", ")} and FPL has no official score for them yet`,
+    )
+}
 
-  return gameweekPointsByEntry(
-    standings,
-    Object.fromEntries(
-      squads.squads.map((squad) => [
-        squad.entryApiId,
-        sumSquadLivePoints(squad.picks, squads.progress, squads.lookups),
-      ]),
-    ),
+const sumLivePoints = (squads: EventSquads): Record<number, number> =>
+  Object.fromEntries(
+    squads.squads.map((squad) => [
+      squad.entryApiId,
+      sumSquadLivePoints(squad.picks, squads.progress, squads.lookups),
+    ]),
   )
+
+const scoreGameweek = (squads: EventSquads): Record<number, number> => {
+  assertLiveDataLoaded(squads)
+  if (!squads.fixtures.some((fixture) => fixture.started)) return NOTHING_SCORED_BEFORE_KICK_OFF
+
+  const standings = squads.leagueDetails.flatMap((details) => details.standings)
+  assertEverySquadScorable(squads, standings)
+
+  return gameweekPointsByEntry(standings, sumLivePoints(squads))
 }
 
 export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<ManagerOfTheMonth> => {
@@ -47,6 +81,7 @@ export const fetchManagerOfTheMonth = async (leagueIds: number[]): Promise<Manag
   ])
   const currentEvent = game.current_event
   const squads = currentEvent === null ? null : await fetchEventSquads(leagueIds, currentEvent)
+  if (squads) assertSameManagers(entries, squads)
 
   return buildManagerOfTheMonth({
     currentEvent,
