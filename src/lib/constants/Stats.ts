@@ -221,7 +221,9 @@ export const STAT_GROUPS: StatGroup[] = [
       "over-performers",
       "survival-streak",
       "rivalries",
+      "relevancy",
       "bench",
+      "bonus",
       "thresholds",
       "goals",
       "assists",
@@ -231,7 +233,6 @@ export const STAT_GROUPS: StatGroup[] = [
       "defcon",
       "save-points",
       "pen-saves",
-      "bonus",
       "yellow-cards",
       "red-cards",
       "own-goals",
@@ -239,7 +240,6 @@ export const STAT_GROUPS: StatGroup[] = [
       "worst-gw",
       "gw-wins",
       "gw-losses",
-      "relevancy",
     ],
   },
   {
@@ -283,30 +283,6 @@ export const STAT_HELP: Partial<Record<StatSlug, string[]>> = {
   "save-points": [
     "A goalkeeper earns a point for every three saves. This adds up the points your keepers have earned that way.",
     `The line under each manager counts every save, including matches where your keeper made too few to earn a point. ${CREDITED_PLAYERS_NOTE}`,
-  ],
-  "yellow-cards": [
-    "Every yellow card costs the player a point. The most booked manager goes to the top, so this is the hall of shame.",
-    `The line under each manager shows the points those cards have cost. A sending off for two yellows counts as a red card instead, because that is how FPL scores it. ${CREDITED_PLAYERS_NOTE}`,
-  ],
-  "red-cards": [
-    "Every red card costs the player three points. The manager with the most sendings off goes to the top.",
-    `The line under each manager shows the points those cards have cost, and a sending off for two yellows counts here. ${CREDITED_PLAYERS_NOTE}`,
-  ],
-  "pen-saves": [
-    "Every penalty your goalkeeper saves is worth five points.",
-    `The line under each manager shows the points those saves have earned. ${CREDITED_PLAYERS_NOTE}`,
-  ],
-  "pens-scored": [
-    "This counts the penalties your starting eleven have scored. FPL doesn't say how a goal was scored, so this comes from the Premier League's own match stats.",
-    `The line under each manager shows how many goals your starters have scored in total. ${CREDITED_PLAYERS_NOTE}`,
-  ],
-  "free-kicks": [
-    "This counts the goals your starting eleven have scored straight from a free kick. FPL doesn't say how a goal was scored, so this comes from the Premier League's own match stats.",
-    `The line under each manager shows how many goals your starters have scored in total. ${CREDITED_PLAYERS_NOTE}`,
-  ],
-  "own-goals": [
-    "Every own goal costs the player two points. The manager whose players have put the most into their own net goes to the top.",
-    `The line under each manager shows the points those own goals have cost. ${CREDITED_PLAYERS_NOTE}`,
   ],
   rivalries: [
     "Each gameweek your score is compared with one rival's score at a time. Beat them that week and you get a win over them, score less and it is a loss, and matching them is a draw. So every gameweek gives you a separate result against every other manager.",

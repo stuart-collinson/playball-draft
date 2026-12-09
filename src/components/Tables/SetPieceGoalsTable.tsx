@@ -47,7 +47,7 @@ export const SetPieceGoalsTable = ({ leagueIds, variant }: Props): JSX.Element =
     managerName: row.managerName,
     teamName: row.teamName,
     primary: { value: fmtPts(view.headline(row)), label: view.label },
-    detail: `of ${plural(row.goals, "goal")}`,
+    detail: plural(row.goals, "goal"),
   }))
 
   return (

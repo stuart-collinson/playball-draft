@@ -83,7 +83,7 @@ const VARIANTS: Record<SquadReturnsVariant, VariantView> = {
     label: "Pen Saves",
     headline: (row) => row.awards.penaltySaves.value,
     tieBreaks: [(row) => row.awards.saves.points],
-    detail: (row) => pointsLine(row.awards.penaltySaves.points),
+    detail: (row) => `${row.awards.penaltySaves.points} pts`,
   },
   "own-goals": {
     label: "Own Goals",
