@@ -14,6 +14,7 @@
     "format": "biome format ./src --write",
     "check": "biome check ./src",
     "typecheck": "tsc --noEmit",
+    "knip": "knip",
     "test": "vitest run",
     "sync:participants": "node scripts/sync-participants.mjs"
   },
@@ -53,6 +54,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "knip": "^6.54.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.0",
     "vitest": "^4.1.10"

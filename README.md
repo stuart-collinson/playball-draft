@@ -219,6 +219,7 @@ pnpm build       # production build
 pnpm start       # serve the production build
 pnpm test        # Vitest
 pnpm typecheck   # tsc --noEmit
+pnpm knip        # unused files, exports and dependencies
 pnpm check       # Biome lint + format check
 pnpm format      # Biome format --write
 ```
