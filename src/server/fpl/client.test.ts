@@ -1,10 +1,18 @@
 import { FPL_ENDPOINTS } from "@pbd/lib/constants/Fpl"
-import { fetchFpl, fetchFplSafe, withUncachedFplReads } from "@pbd/server/fpl/client"
+import {
+  fetchFpl,
+  fetchFplSafe,
+  fetchPremierLeague,
+  withUncachedFplReads,
+} from "@pbd/server/fpl/client"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { z } from "zod"
 
 const GAME_URL = FPL_ENDPOINTS.game()
 const REVALIDATE_SECONDS = 5
 const NETWORK_FETCH_MS = 100
+const MATCH_STATS_URL = "https://example.test/api/v1/matches/1/players/2/stats"
+const goalsSchema = z.object({ stats: z.object({ attPenGoal: z.number().default(0) }) })
 
 const stubFetch = (response: Partial<Response>): void => {
   vi.stubGlobal(
@@ -177,5 +185,39 @@ describe("FPL fetch caching", () => {
       cache: undefined,
       next: { revalidate: REVALIDATE_SECONDS },
     })
+  })
+})
+
+describe("Premier League fetch", () => {
+  it("returns the body parsed through its schema, defaulting missing counts", async () => {
+    stubFetch({ json: async () => ({ stats: {} }) })
+
+    const result = await fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema)
+
+    expect(result).toEqual({ stats: { attPenGoal: 0 } })
+  })
+
+  it("logs Premier League failures under their own tag", async () => {
+    stubFetch({ ok: false, status: 404, statusText: "Not Found" })
+
+    await expect(
+      fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+    ).rejects.toThrow("Premier League API error: 404 Not Found")
+
+    expect(error).toHaveBeenCalledWith(
+      `[premier-league] ${MATCH_STATS_URL} failed: Premier League API error: 404 Not Found`,
+    )
+  })
+
+  it("rejects a body that doesn't match its schema as a bad gateway", async () => {
+    stubFetch({ json: async () => ({ stats: { attPenGoal: "one" } }) })
+
+    await expect(
+      fetchPremierLeague(MATCH_STATS_URL, REVALIDATE_SECONDS, goalsSchema),
+    ).rejects.toMatchObject({
+      code: "BAD_GATEWAY",
+      message: "Premier League API returned an unexpected shape",
+    })
+    expect(error).toHaveBeenCalledTimes(1)
   })
 })

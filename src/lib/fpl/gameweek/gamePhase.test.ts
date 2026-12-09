@@ -11,6 +11,7 @@ const NOW = new Date("2026-08-22T14:00:00Z")
 
 const fixture = (overrides: Partial<EventLiveFixture>): EventLiveFixture => ({
   id: 1,
+  code: 1,
   started: false,
   finished: false,
   finished_provisional: false,

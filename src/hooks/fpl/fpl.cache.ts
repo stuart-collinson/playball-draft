@@ -125,6 +125,11 @@ export const squadReturnsOptions = (trpc: Trpc, input: RouterInput["fpl"]["squad
   ...FRESHNESS.gameweek,
 })
 
+export const setPieceGoalsOptions = (trpc: Trpc, input: RouterInput["fpl"]["setPieceGoals"]) => ({
+  ...trpc.fpl.setPieceGoals.queryOptions(input),
+  ...FRESHNESS.gameweek,
+})
+
 export const rivalryGridOptions = (trpc: Trpc, input: RouterInput["fpl"]["rivalryGrid"]) => ({
   ...trpc.fpl.rivalryGrid.queryOptions(input),
   ...FRESHNESS.gameweek,

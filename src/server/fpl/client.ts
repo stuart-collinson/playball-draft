@@ -2,14 +2,23 @@ import "server-only"
 
 import { AsyncLocalStorage } from "node:async_hooks"
 import { TRPCError } from "@trpc/server"
+import type { z } from "zod"
 
-const FPL_HEADERS = {
+type UncachedReads = Map<string, Promise<unknown>>
+
+type Upstream = { name: string; logTag: string }
+
+const BROWSER_HEADERS = {
   "User-Agent":
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
   "Accept-Encoding": "gzip, deflate, br",
   Accept: "application/json, text/plain, */*",
   "Accept-Language": "en-GB,en;q=0.9",
 }
+
+const FPL: Upstream = { name: "FPL", logTag: "fpl" }
+
+const PREMIER_LEAGUE: Upstream = { name: "Premier League", logTag: "premier-league" }
 
 export const SERVER_TTL = {
   GAME: 5,
@@ -24,19 +33,23 @@ export const SERVER_TTL = {
   TRANSACTIONS: 300,
   TRADES: 300,
   DRAFT_CHOICES: 3600,
+  MATCH_PLAYER_STATS: 604800,
 } as const
 
 const CACHE_REPLAY_MAX_MS = 20
 
-type UncachedReads = Map<string, Promise<unknown>>
-
 const uncachedReads = new AsyncLocalStorage<UncachedReads>()
 
-const logEdgeHeaders = (url: string, res: Response, durationMs: number): void => {
+const logEdgeHeaders = (
+  upstream: Upstream,
+  url: string,
+  res: Response,
+  durationMs: number,
+): void => {
   if (process.env.FPL_LOG_CACHE !== "1") return
   if (durationMs < CACHE_REPLAY_MAX_MS) return
   console.log(
-    `[fpl] ${durationMs}ms ${url} x-cache=${res.headers.get("x-cache")} age=${res.headers.get("age")} edge-control=${res.headers.get("edge-control")}`,
+    `[${upstream.logTag}] ${durationMs}ms ${url} x-cache=${res.headers.get("x-cache")} age=${res.headers.get("age")} edge-control=${res.headers.get("edge-control")}`,
   )
 }
 
@@ -52,45 +65,58 @@ export const withUncachedFplReads = <T>(run: () => Promise<T>): Promise<T> =>
 const cachePolicy = (revalidate: number): RequestInit =>
   uncachedReads.getStore() ? { cache: "no-store" } : { next: { revalidate } }
 
-const timedFetch = async (url: string, revalidate: number): Promise<Response> => {
+const timedFetch = async (
+  upstream: Upstream,
+  url: string,
+  revalidate: number,
+): Promise<Response> => {
   const startedAt = Date.now()
-  const res = await fetch(url, { headers: FPL_HEADERS, ...cachePolicy(revalidate) })
-  logEdgeHeaders(url, res, Date.now() - startedAt)
+  const res = await fetch(url, { headers: BROWSER_HEADERS, ...cachePolicy(revalidate) })
+  logEdgeHeaders(upstream, url, res, Date.now() - startedAt)
   return res
 }
 
-const readFpl = async (url: string, revalidate: number): Promise<unknown> => {
-  const res = await timedFetch(url, revalidate)
+const readJson = async (upstream: Upstream, url: string, revalidate: number): Promise<unknown> => {
+  const res = await timedFetch(upstream, url, revalidate)
   if (!res.ok)
     throw new TRPCError({
       code: "BAD_GATEWAY",
-      message: `FPL API error: ${res.status} ${res.statusText}`,
+      message: `${upstream.name} API error: ${res.status} ${res.statusText}`,
     })
   return res.json()
 }
 
-const readFplOncePerScope = async (
+const readOncePerScope = async (
+  upstream: Upstream,
   reads: UncachedReads,
   url: string,
   revalidate: number,
 ): Promise<unknown> => {
-  const read = reads.get(url) ?? readFpl(url, revalidate)
+  const read = reads.get(url) ?? readJson(upstream, url, revalidate)
   reads.set(url, read)
   return structuredClone(await read)
 }
 
-export const fetchFpl = async <T>(url: string, revalidate: number): Promise<T> => {
+const fetchFrom = async <T>(
+  upstream: Upstream,
+  url: string,
+  revalidate: number,
+  parse: (body: unknown) => T,
+): Promise<T> => {
   const reads = uncachedReads.getStore()
   try {
     const body = reads
-      ? await readFplOncePerScope(reads, url, revalidate)
-      : await readFpl(url, revalidate)
-    return body as T
+      ? await readOncePerScope(upstream, reads, url, revalidate)
+      : await readJson(upstream, url, revalidate)
+    return parse(body)
   } catch (error) {
-    console.error(`[fpl] ${url} failed: ${describeFailure(error)}`)
+    console.error(`[${upstream.logTag}] ${url} failed: ${describeFailure(error)}`)
     throw error
   }
 }
+
+export const fetchFpl = <T>(url: string, revalidate: number): Promise<T> =>
+  fetchFrom(FPL, url, revalidate, (body) => body as T)
 
 export const fetchFplSafe = async <T>(url: string, revalidate: number): Promise<T | null> => {
   try {
@@ -99,3 +125,19 @@ export const fetchFplSafe = async <T>(url: string, revalidate: number): Promise<
     return null
   }
 }
+
+export const fetchPremierLeague = <Schema extends z.ZodTypeAny>(
+  url: string,
+  revalidate: number,
+  schema: Schema,
+): Promise<z.infer<Schema>> =>
+  fetchFrom(PREMIER_LEAGUE, url, revalidate, (body) => {
+    const parsed = schema.safeParse(body)
+    if (!parsed.success)
+      throw new TRPCError({
+        code: "BAD_GATEWAY",
+        message: "Premier League API returned an unexpected shape",
+        cause: parsed.error,
+      })
+    return parsed.data
+  })

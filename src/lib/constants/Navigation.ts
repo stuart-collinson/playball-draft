@@ -14,6 +14,8 @@ import {
   Armchair,
   Award,
   BarChart3,
+  BrickWall,
+  CircleDot,
   ClipboardList,
   Crosshair,
   Crown,
@@ -24,9 +26,11 @@ import {
   Gauge,
   Ghost,
   Goal,
+  Hand,
   Handshake,
   HeartPulse,
   Medal,
+  RectangleVertical,
   Repeat,
   Rocket,
   Scale,
@@ -36,11 +40,14 @@ import {
   Shirt,
   Snowflake,
   Sparkles,
+  Spline,
+  Star,
   Swords,
   Target,
   ThumbsDown,
   TrendingDown,
   TrendingUp,
+  Undo2,
   UserPlus,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
@@ -79,6 +86,14 @@ const STAT_ICONS: Record<StatSlug, LucideIcon> = {
   "free-agent-xi": Shirt,
   "survival-streak": HeartPulse,
   "over-performers": Crosshair,
+  bonus: Star,
+  "save-points": Hand,
+  "yellow-cards": RectangleVertical,
+  "red-cards": RectangleVertical,
+  "pen-saves": BrickWall,
+  "pens-scored": CircleDot,
+  "free-kicks": Spline,
+  "own-goals": Undo2,
 }
 
 const STAT_ACCENTS: Record<StatSlug, string> = {
@@ -106,6 +121,14 @@ const STAT_ACCENTS: Record<StatSlug, string> = {
   "free-agent-xi": "bg-lime-500/15 text-lime-400",
   "survival-streak": "bg-violet-500/15 text-violet-400",
   "over-performers": "bg-amber-500/15 text-amber-400",
+  bonus: "bg-fuchsia-500/15 text-fuchsia-400",
+  "save-points": "bg-cyan-500/15 text-cyan-400",
+  "yellow-cards": "bg-yellow-500/15 text-yellow-400",
+  "red-cards": "bg-red-500/15 text-red-400",
+  "pen-saves": "bg-blue-500/15 text-blue-400",
+  "pens-scored": "bg-green-500/15 text-green-400",
+  "free-kicks": "bg-purple-500/15 text-purple-400",
+  "own-goals": "bg-rose-500/15 text-rose-400",
 }
 
 const statTile = (slug: StatSlug): NavigationTile => ({

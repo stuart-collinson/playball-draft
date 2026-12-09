@@ -88,6 +88,8 @@ export const prefetchStatQuery = (stat: StatSlug, leagueIds: number[]): Promise<
     case "squadReturns":
     case "overPerformance":
       return queryClient.prefetchQuery(api.fpl.squadReturns.queryOptions({ leagueIds }))
+    case "setPieceGoals":
+      return queryClient.prefetchQuery(api.fpl.setPieceGoals.queryOptions({ leagueIds }))
     case "rivalry":
       return queryClient.prefetchQuery(api.fpl.rivalryGrid.queryOptions({ leagueIds }))
     case "gotAway":

@@ -7,11 +7,15 @@ export const leagueIdsInput = z.object({
   leagueIds: z.array(z.number().int().positive()).min(1),
 })
 
-export const knownLeagueIdInput = z.object({
-  leagueId: z
-    .number()
-    .int()
-    .refine((leagueId) => LEAGUE_IDS_IN_ORDER.includes(leagueId), {
-      message: "Unknown league",
-    }),
+const knownLeagueId = z
+  .number()
+  .int()
+  .refine((leagueId) => LEAGUE_IDS_IN_ORDER.includes(leagueId), {
+    message: "Unknown league",
+  })
+
+export const knownLeagueIdInput = z.object({ leagueId: knownLeagueId })
+
+export const knownLeagueIdsInput = z.object({
+  leagueIds: z.array(knownLeagueId).min(1).max(LEAGUE_IDS_IN_ORDER.length),
 })

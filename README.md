@@ -71,7 +71,11 @@ draft.premierleague.com  (public API, no key)
 
 Every outbound fetch goes through one file, `src/server/fpl/client.ts`, which attaches a browser
 `User-Agent` (FPL's WAF rejects datacenter traffic that doesn't look like a browser) and a
-`next: { revalidate }` TTL drawn from a single `SERVER_TTL` map.
+`next: { revalidate }` TTL drawn from a single `SERVER_TTL` map. That includes the one call that
+isn't FPL: Pens Scored and Free Kicks Scored read each scorer's match stats from the Premier
+League's own API, because FPL doesn't record how a goal was scored. Those responses are parsed
+through a Zod schema, logged under their own `[premier-league]` tag, and kept for a week, since a
+finished match doesn't change.
 
 Because it is Next's Data Cache, the TTL is **shared across all users**. A hundred people watching
 a live gameweek generate the same upstream load as one. Each endpoint gets its own constant so the
@@ -188,7 +192,8 @@ invariants, chart axis maths, ownership and rank calculations. Run with Vitest.
 **No comments.** This is a no-comment-first codebase; see `CLAUDE.md`. Rationale belongs in commit
 messages and in this file, not scattered through source.
 
-**Zero configuration for the FPL features.** The FPL Draft API needs no key, so a bare clone runs
+**Zero configuration for the FPL features.** The FPL Draft API and the Premier League match-stats
+API need no key, so a bare clone runs
 with nothing but `pnpm install` — the Forfeits and Luck of the Week sections simply hide. They are
 the exception: they expect the variables named in `.env.example` (Vercel-provisioned Neon and Blob
 credentials plus the two shared passwords), fetched locally with `pnpm dlx vercel link` and

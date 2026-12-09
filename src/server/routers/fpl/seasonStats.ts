@@ -3,8 +3,9 @@ import { computePairwiseGrids, computeRivalExtremes } from "@pbd/lib/fpl/stats/r
 import { countScoreThresholds } from "@pbd/lib/fpl/stats/scoreThresholds"
 import { sumSquadReturns } from "@pbd/lib/fpl/stats/squadReturns"
 import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores"
+import { fetchSetPieceGoals } from "@pbd/server/fpl/setPieceGoals"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
-import { leagueIdsInput } from "@pbd/server/routers/fpl/inputs"
+import { knownLeagueIdsInput, leagueIdsInput } from "@pbd/server/routers/fpl/inputs"
 import { publicProcedure } from "@pbd/server/trpc"
 import type { TRPCRouterRecord } from "@trpc/server"
 
@@ -41,6 +42,10 @@ export const seasonStatsProcedures = {
       ...sumSquadReturns(weeksByEntry.get(entry.entryApiId) ?? []),
     }))
   }),
+
+  setPieceGoals: publicProcedure
+    .input(knownLeagueIdsInput)
+    .query(({ input }) => fetchSetPieceGoals(input.leagueIds)),
 
   rivalryGrid: publicProcedure.input(leagueIdsInput).query(async ({ input }) => {
     const season = await fetchSeasonScores(input.leagueIds)

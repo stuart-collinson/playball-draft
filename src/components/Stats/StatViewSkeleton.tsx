@@ -19,6 +19,7 @@ const PARTICIPANT_ROW_KINDS = new Set<StatViewSpec["kind"]>([
   "thresholds",
   "bench",
   "squadReturns",
+  "setPieceGoals",
   "rivalry",
   "survival",
   "overPerformance",

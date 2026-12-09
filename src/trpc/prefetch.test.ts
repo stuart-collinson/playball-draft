@@ -86,6 +86,16 @@ describe("prefetchStatQuery", () => {
     ])
   })
 
+  it("warms the set piece goals query for both set piece stats", async () => {
+    await prefetchStatQuery("pens-scored", BOTH_LEAGUES)
+    await prefetchStatQuery("free-kicks", BOTH_LEAGUES)
+
+    expect(inputsFor("fpl.setPieceGoals")).toEqual([
+      { leagueIds: BOTH_LEAGUES },
+      { leagueIds: BOTH_LEAGUES },
+    ])
+  })
+
   it("warms only the survival list for the survival streak stat", async () => {
     await prefetchStatQuery("survival-streak", BOTH_LEAGUES)
 

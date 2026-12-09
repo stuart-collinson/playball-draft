@@ -1,0 +1,30 @@
+import type {
+  MatchPlayer,
+  ScoringFixture,
+  SeasonSetPieceGoals,
+  SetPieceGoals,
+} from "@pbd/types/setPieces.types"
+
+type SetPieceWeek = { starterGoals: number; scoringFixtures: ScoringFixture[] }
+
+export const matchPlayerKey = ({ matchCode, playerCode }: MatchPlayer): string =>
+  `${matchCode}-${playerCode}`
+
+export const uniqueMatchPlayers = (matchPlayers: MatchPlayer[]): MatchPlayer[] => [
+  ...new Map(
+    matchPlayers.map((matchPlayer) => [matchPlayerKey(matchPlayer), matchPlayer]),
+  ).values(),
+]
+
+export const sumSetPieceGoals = (
+  weeks: SetPieceWeek[],
+  goalsIn: (scoringFixture: ScoringFixture) => SetPieceGoals,
+): SeasonSetPieceGoals => {
+  const fixtureGoals = weeks.flatMap((week) => week.scoringFixtures.map(goalsIn))
+
+  return {
+    goals: weeks.reduce((sum, week) => sum + week.starterGoals, 0),
+    penaltyGoals: fixtureGoals.reduce((sum, goals) => sum + goals.penaltyGoals, 0),
+    freeKickGoals: fixtureGoals.reduce((sum, goals) => sum + goals.freeKickGoals, 0),
+  }
+}

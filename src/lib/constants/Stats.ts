@@ -16,7 +16,21 @@ export type StatViewSpec =
   | { kind: "pointsRace" }
   | { kind: "thresholds" }
   | { kind: "bench" }
-  | { kind: "squadReturns"; variant: "goals" | "assists" | "clean-sheets" | "defcon" }
+  | {
+      kind: "squadReturns"
+      variant:
+        | "goals"
+        | "assists"
+        | "clean-sheets"
+        | "defcon"
+        | "bonus"
+        | "save-points"
+        | "yellow-cards"
+        | "red-cards"
+        | "pen-saves"
+        | "own-goals"
+    }
+  | { kind: "setPieceGoals"; variant: "penalties" | "free-kicks" }
   | { kind: "rivalry" }
   | { kind: "gotAway" }
   | { kind: "freeAgentXi" }
@@ -31,6 +45,9 @@ const WAIVER_AVG_MIN_GWS = 3
 const WORST_WAIVER_MIN_GWS = 3
 const TRADE_AVG_MIN_GWS = 3
 const ONE_WEEK_WONDER_LIMIT = 10
+
+const CREDITED_PLAYERS_NOTE =
+  "Players left on your bench don't count unless they came on as an automatic sub."
 
 const STAT_SLUGS = [
   "position-history",
@@ -57,6 +74,14 @@ const STAT_SLUGS = [
   "free-agent-xi",
   "survival-streak",
   "over-performers",
+  "bonus",
+  "save-points",
+  "yellow-cards",
+  "red-cards",
+  "pen-saves",
+  "pens-scored",
+  "free-kicks",
+  "own-goals",
 ] as const
 
 export const STAT_LABELS: Record<StatSlug, string> = {
@@ -84,6 +109,14 @@ export const STAT_LABELS: Record<StatSlug, string> = {
   "free-agent-xi": "Free Agent XI",
   "survival-streak": "Survival Streak",
   "over-performers": "Clinicality",
+  bonus: "Bonus Points",
+  "save-points": "Save Points",
+  "yellow-cards": "Yellow Cards",
+  "red-cards": "Red Cards",
+  "pen-saves": "Pen Saves",
+  "pens-scored": "Pens Scored",
+  "free-kicks": "Free Kicks Scored",
+  "own-goals": "Own Goals",
 }
 
 export const STAT_TILE_LABELS: Record<StatSlug, string> = {
@@ -111,6 +144,14 @@ export const STAT_TILE_LABELS: Record<StatSlug, string> = {
   "free-agent-xi": "FA XI",
   "survival-streak": "Survival",
   "over-performers": "Clinicality",
+  bonus: "Bonus",
+  "save-points": "Saves",
+  "yellow-cards": "Yellows",
+  "red-cards": "Reds",
+  "pen-saves": "Pen Saves",
+  "pens-scored": "Pens",
+  "free-kicks": "Free Kicks",
+  "own-goals": "Own Goals",
 }
 
 export const STAT_VIEWS: Record<StatSlug, StatViewSpec> = {
@@ -148,6 +189,14 @@ export const STAT_VIEWS: Record<StatSlug, StatViewSpec> = {
   "free-agent-xi": { kind: "freeAgentXi" },
   "survival-streak": { kind: "survival" },
   "over-performers": { kind: "overPerformance" },
+  bonus: { kind: "squadReturns", variant: "bonus" },
+  "save-points": { kind: "squadReturns", variant: "save-points" },
+  "yellow-cards": { kind: "squadReturns", variant: "yellow-cards" },
+  "red-cards": { kind: "squadReturns", variant: "red-cards" },
+  "pen-saves": { kind: "squadReturns", variant: "pen-saves" },
+  "pens-scored": { kind: "setPieceGoals", variant: "penalties" },
+  "free-kicks": { kind: "setPieceGoals", variant: "free-kicks" },
+  "own-goals": { kind: "squadReturns", variant: "own-goals" },
 }
 
 export const STAT_GROUPS: StatGroup[] = [
@@ -167,8 +216,16 @@ export const STAT_GROUPS: StatGroup[] = [
       "thresholds",
       "goals",
       "assists",
+      "pens-scored",
+      "free-kicks",
       "clean-sheets",
       "defcon",
+      "save-points",
+      "pen-saves",
+      "bonus",
+      "yellow-cards",
+      "red-cards",
+      "own-goals",
       "best-gw",
       "worst-gw",
       "gw-wins",
@@ -204,11 +261,43 @@ export const STAT_HELP: Partial<Record<StatSlug, string[]>> = {
   ],
   "over-performers": [
     "This compares the goals and assists your starting eleven have actually got with the goals and assists they were expected to get (xGA), based on how good their chances were.",
-    "A plus number in green means your players are finishing better than their chances deserve, and that kind of luck tends to run out. A minus number in red means they keep fluffing their chances, so better days could be ahead. The percentage underneath shows how far off you are compared with your expected total. Players left on your bench don't count unless they came on as an automatic sub.",
+    `A plus number in green means your players are finishing better than their chances deserve, and that kind of luck tends to run out. A minus number in red means they keep fluffing their chances, so better days could be ahead. The percentage underneath shows how far off you are compared with your expected total. ${CREDITED_PLAYERS_NOTE}`,
   ],
   "clean-sheets": [
     "This adds up the FPL points your starting eleven earned from clean sheets. A clean sheet is worth 4 points to a goalkeeper or defender, 1 to a midfielder and nothing to a forward, so a pile of clean sheets from midfielders can be worth less than a handful from defenders.",
-    "The line under each manager shows how many clean sheets those points came from. Players left on your bench don't count unless they came on as an automatic sub.",
+    `The line under each manager shows how many clean sheets those points came from. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  bonus: [
+    "After every match FPL hands 3, 2 and 1 bonus points to the three best performers on the pitch. This adds up the bonus points your starting eleven have banked across the season.",
+    CREDITED_PLAYERS_NOTE,
+  ],
+  "save-points": [
+    "A goalkeeper earns a point for every three saves. This adds up the points your keepers have earned that way.",
+    `The line under each manager counts every save, including matches where your keeper made too few to earn a point. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  "yellow-cards": [
+    "Every yellow card costs the player a point. The most booked manager goes to the top, so this is the hall of shame.",
+    `The line under each manager shows the points those cards have cost. A sending off for two yellows counts as a red card instead, because that is how FPL scores it. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  "red-cards": [
+    "Every red card costs the player three points. The manager with the most sendings off goes to the top.",
+    `The line under each manager shows the points those cards have cost, and a sending off for two yellows counts here. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  "pen-saves": [
+    "Every penalty your goalkeeper saves is worth five points.",
+    `The line under each manager shows the points those saves have earned. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  "pens-scored": [
+    "This counts the penalties your starting eleven have scored. FPL doesn't say how a goal was scored, so this comes from the Premier League's own match stats.",
+    `The line under each manager shows how many goals your starters have scored in total. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  "free-kicks": [
+    "This counts the goals your starting eleven have scored straight from a free kick. FPL doesn't say how a goal was scored, so this comes from the Premier League's own match stats.",
+    `The line under each manager shows how many goals your starters have scored in total. ${CREDITED_PLAYERS_NOTE}`,
+  ],
+  "own-goals": [
+    "Every own goal costs the player two points. The manager whose players have put the most into their own net goes to the top.",
+    `The line under each manager shows the points those own goals have cost. ${CREDITED_PLAYERS_NOTE}`,
   ],
   rivalries: [
     "Each gameweek your score is compared with one rival's score at a time. Beat them that week and you get a win over them, score less and it is a loss, and matching them is a draw. So every gameweek gives you a separate result against every other manager.",
@@ -220,3 +309,6 @@ export const IS_VALID_STAT_SLUG = (slug: string): slug is StatSlug =>
   STAT_SLUGS.includes(slug as StatSlug)
 
 export const STAT_NEEDS_DATABASE = (slug: StatSlug): boolean => STAT_VIEWS[slug].kind === "survival"
+
+export const statUsesMatchStats = (slug: StatSlug): boolean =>
+  STAT_VIEWS[slug].kind === "setPieceGoals"

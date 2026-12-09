@@ -4,6 +4,9 @@ export const round1 = (n: number): number => Math.round(n * 10) / 10
 
 export const fmtSigned = (n: number): string => (n > 0 ? `+${n}` : String(n))
 
+export const plural = (count: number, word: string): string =>
+  `${count} ${count === 1 ? word : `${word}s`}`
+
 const UK_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
   day: "2-digit",
   month: "2-digit",
