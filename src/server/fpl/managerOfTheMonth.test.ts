@@ -57,9 +57,9 @@ const bootstrap = {
     current: 15,
     next: 16,
     data: [
-      { id: 13, deadline_time: "2026-12-01T18:30:00Z" },
-      { id: 14, deadline_time: "2026-12-05T11:00:00Z" },
-      { id: 15, deadline_time: "2026-12-12T13:30:00Z" },
+      { id: 13, deadline_time: "2026-12-01T18:30:00Z", finished: true },
+      { id: 14, deadline_time: "2026-12-05T11:00:00Z", finished: true },
+      { id: 15, deadline_time: "2026-12-12T13:30:00Z", finished: false },
     ],
   },
 } as unknown as BootstrapStaticResponse
@@ -69,9 +69,9 @@ const BOOTSTRAP_WITH_NOVEMBER = {
     current: 15,
     next: 16,
     data: [
-      { id: 13, deadline_time: "2026-11-28T13:30:00Z" },
-      { id: 14, deadline_time: "2026-12-05T11:00:00Z" },
-      { id: 15, deadline_time: "2026-12-12T13:30:00Z" },
+      { id: 13, deadline_time: "2026-11-28T13:30:00Z", finished: true },
+      { id: 14, deadline_time: "2026-12-05T11:00:00Z", finished: true },
+      { id: 15, deadline_time: "2026-12-12T13:30:00Z", finished: false },
     ],
   },
 } as unknown as BootstrapStaticResponse
@@ -335,6 +335,23 @@ describe("fetchManagerOfTheMonth", () => {
     const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
 
     expect(snapshot.lastSettledEvent).toBe(14)
+  })
+
+  it("does not count the previous gameweek as settled until FPL has finished it", async () => {
+    fetchFpl.mockResolvedValue(game(15, false))
+    fetchBootstrapStatic.mockResolvedValue({
+      events: {
+        ...bootstrap.events,
+        data: bootstrap.events.data.map((event) =>
+          event.id === 14 ? { ...event, finished: false } : event,
+        ),
+      },
+    } as BootstrapStaticResponse)
+    fetchEventSquads.mockResolvedValue(squadsFor({ eventTotals: { 1: 52, 2: 9 } }))
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot.lastSettledEvent).toBe(13)
   })
 
   it("does not count a finished gameweek as settled when its points could not be scored", async () => {

@@ -12,6 +12,8 @@ import type { SeasonEntryMeta } from "@pbd/types/seasonScores.types"
 
 type DatedGameweek = Pick<FplEvent, "id" | "deadline_time">
 
+type FinishableGameweek = Pick<FplEvent, "id" | "finished">
+
 type SeasonEntryRows = SeasonEntryMeta & { rows: ScoredGameweek[] }
 
 type ManagerOfTheMonthInput = {
@@ -210,6 +212,24 @@ export const podiumOf = (standings: MonthStanding[]): PodiumStep[] =>
     const managers = standings.filter((standing) => standing.rank === rank)
     return { rank, points: managers[0]?.points ?? 0, managers }
   })
+
+export const lastSettledEventOf = (
+  gameweeks: FinishableGameweek[],
+  currentEvent: number | null,
+  isCurrentSettled: boolean,
+): number | null => {
+  if (currentEvent === null) return null
+
+  const isSettled = (gameweek: FinishableGameweek): boolean =>
+    gameweek.id < currentEvent
+      ? gameweek.finished
+      : gameweek.id === currentEvent && isCurrentSettled
+  const ordered = [...gameweeks].sort((first, second) => first.id - second.id)
+  const firstUnsettled = ordered.findIndex((gameweek) => !isSettled(gameweek))
+  const settledRun = firstUnsettled === -1 ? ordered : ordered.slice(0, firstUnsettled)
+
+  return settledRun.at(-1)?.id ?? null
+}
 
 export const isMonthCrowned = (month: GameweekMonth, lastSettledEvent: number | null): boolean =>
   lastSettledEvent !== null && month.events.every((event) => event <= lastSettledEvent)

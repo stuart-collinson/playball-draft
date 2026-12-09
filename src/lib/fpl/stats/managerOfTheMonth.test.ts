@@ -6,6 +6,7 @@ import {
   isMonthCrowned,
   jointNamesLabel,
   keepLastScoredGameweek,
+  lastSettledEventOf,
   leadOverNextStep,
   monthAbbreviation,
   podiumOf,
@@ -462,6 +463,39 @@ describe("podiumOf", () => {
     const podium = podiumOf([standingOf("Jakers", 1, 120)])
 
     expect(podium).toHaveLength(1)
+  })
+})
+
+describe("lastSettledEventOf", () => {
+  const gameweeks = (finished: Record<number, boolean>) =>
+    Object.entries(finished).map(([id, isFinished]) => ({ id: Number(id), finished: isFinished }))
+
+  it("runs through the current gameweek once it is settled and everything before it finished", () => {
+    const lastSettled = lastSettledEventOf(gameweeks({ 13: true, 14: true, 15: false }), 15, true)
+
+    expect(lastSettled).toBe(15)
+  })
+
+  it("stops before the current gameweek while it is still being played", () => {
+    const lastSettled = lastSettledEventOf(gameweeks({ 13: true, 14: true, 15: false }), 15, false)
+
+    expect(lastSettled).toBe(14)
+  })
+
+  it("stops before an earlier gameweek FPL has not finished, even once the next one is current", () => {
+    const lastSettled = lastSettledEventOf(gameweeks({ 13: true, 14: false, 15: false }), 15, false)
+
+    expect(lastSettled).toBe(13)
+  })
+
+  it("never counts a gameweek after the current one", () => {
+    const lastSettled = lastSettledEventOf(gameweeks({ 14: true, 15: true, 16: true }), 15, true)
+
+    expect(lastSettled).toBe(15)
+  })
+
+  it("settles nothing before the season has a current gameweek", () => {
+    expect(lastSettledEventOf(gameweeks({ 1: false }), null, false)).toBeNull()
   })
 })
 
