@@ -84,15 +84,6 @@ const STAT_SLUGS = [
   "own-goals",
 ] as const
 
-export const RETIRED_STAT_SLUGS = [
-  "luck",
-  "form",
-  "pace",
-  "round-robin",
-  "streaks",
-  "consistency",
-] as const
-
 export const STAT_LABELS: Record<StatSlug, string> = {
   "position-history": "Standings",
   relevancy: "Relevancy",
