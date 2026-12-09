@@ -15,6 +15,7 @@ import {
   Award,
   BarChart3,
   BrickWall,
+  CalendarDays,
   CircleDot,
   ClipboardList,
   Crosshair,
@@ -94,6 +95,7 @@ const STAT_ICONS: Record<StatSlug, LucideIcon> = {
   "pens-scored": CircleDot,
   "free-kicks": Spline,
   "own-goals": Undo2,
+  "manager-of-the-month": CalendarDays,
 }
 
 const STAT_ACCENTS: Record<StatSlug, string> = {
@@ -129,6 +131,7 @@ const STAT_ACCENTS: Record<StatSlug, string> = {
   "pens-scored": "bg-green-500/15 text-green-400",
   "free-kicks": "bg-purple-500/15 text-purple-400",
   "own-goals": "bg-rose-500/15 text-rose-400",
+  "manager-of-the-month": "bg-emerald-500/15 text-emerald-400",
 }
 
 const statTile = (slug: StatSlug): NavigationTile => ({
@@ -243,6 +246,9 @@ export const buildImportantTiles = ({
     icon: Medal,
     accent: "bg-amber-500/15 text-amber-400",
   },
+  statTile("position-history"),
+  statTile("points-race"),
+  statTile("manager-of-the-month"),
   statTile("free-agent-xi"),
 ]
 

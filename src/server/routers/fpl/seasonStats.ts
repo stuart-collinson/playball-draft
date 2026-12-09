@@ -2,6 +2,7 @@ import { computeBenchWaste } from "@pbd/lib/fpl/stats/benchWaste"
 import { computePairwiseGrids, computeRivalExtremes } from "@pbd/lib/fpl/stats/rivalryGrid"
 import { countScoreThresholds } from "@pbd/lib/fpl/stats/scoreThresholds"
 import { sumSquadReturns } from "@pbd/lib/fpl/stats/squadReturns"
+import { fetchManagerOfTheMonth } from "@pbd/server/fpl/managerOfTheMonth"
 import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores"
 import { fetchSetPieceGoals } from "@pbd/server/fpl/setPieceGoals"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
@@ -61,4 +62,8 @@ export const seasonStatsProcedures = {
       extremes: computeRivalExtremes(grid),
     }))
   }),
+
+  managerOfTheMonth: publicProcedure
+    .input(leagueIdsInput)
+    .query(({ input }) => fetchManagerOfTheMonth(input.leagueIds)),
 } satisfies TRPCRouterRecord

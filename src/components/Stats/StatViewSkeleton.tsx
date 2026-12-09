@@ -1,4 +1,5 @@
 import { LeagueStack } from "@pbd/components/LeagueStack/LeagueStack"
+import { ManagerOfTheMonthSkeleton } from "@pbd/components/ManagerOfTheMonth/ManagerOfTheMonthSkeleton"
 import { ChartSkeleton } from "@pbd/components/Stats/ChartSkeleton"
 import { FreeAgentXiSkeleton } from "@pbd/components/Stats/FreeAgentXiSkeleton"
 import { TableSkeleton } from "@pbd/components/TableSkeleton/TableSkeleton"
@@ -36,6 +37,7 @@ export const StatViewSkeleton = ({ stat, leagueIds }: StatViewSkeletonProps): JS
   const spec = STAT_VIEWS[stat]
 
   if (spec.kind === "freeAgentXi") return <FreeAgentXiSkeleton leagueIds={leagueIds} />
+  if (spec.kind === "managerOfTheMonth") return <ManagerOfTheMonthSkeleton leagueIds={leagueIds} />
   if (!CHART_KINDS.has(spec.kind)) return <TableSkeleton rowCount={rowCount(spec, leagueIds)} />
 
   return (

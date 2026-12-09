@@ -36,6 +36,7 @@ export type StatViewSpec =
   | { kind: "freeAgentXi" }
   | { kind: "survival" }
   | { kind: "overPerformance" }
+  | { kind: "managerOfTheMonth" }
 
 type StatGroup = { key: string; label: string; slugs: StatSlug[] }
 
@@ -82,6 +83,7 @@ const STAT_SLUGS = [
   "pens-scored",
   "free-kicks",
   "own-goals",
+  "manager-of-the-month",
 ] as const
 
 export const STAT_LABELS: Record<StatSlug, string> = {
@@ -117,6 +119,7 @@ export const STAT_LABELS: Record<StatSlug, string> = {
   "pens-scored": "Pens Scored",
   "free-kicks": "Free Kicks Scored",
   "own-goals": "Own Goals",
+  "manager-of-the-month": "Manager of the Month",
 }
 
 export const STAT_TILE_LABELS: Record<StatSlug, string> = {
@@ -152,6 +155,7 @@ export const STAT_TILE_LABELS: Record<StatSlug, string> = {
   "pens-scored": "Pens",
   "free-kicks": "Free Kicks",
   "own-goals": "Own Goals",
+  "manager-of-the-month": "MOTM",
 }
 
 export const STAT_VIEWS: Record<StatSlug, StatViewSpec> = {
@@ -197,14 +201,10 @@ export const STAT_VIEWS: Record<StatSlug, StatViewSpec> = {
   "pens-scored": { kind: "setPieceGoals", variant: "penalties" },
   "free-kicks": { kind: "setPieceGoals", variant: "free-kicks" },
   "own-goals": { kind: "squadReturns", variant: "own-goals" },
+  "manager-of-the-month": { kind: "managerOfTheMonth" },
 }
 
 export const STAT_GROUPS: StatGroup[] = [
-  {
-    key: "race",
-    label: "The Race",
-    slugs: ["position-history", "points-race"],
-  },
   {
     key: "managers",
     label: "The Managers",
@@ -249,6 +249,10 @@ export const STAT_GROUPS: StatGroup[] = [
 ]
 
 export const STAT_HELP: Partial<Record<StatSlug, string[]>> = {
+  "manager-of-the-month": [
+    "This adds up the FPL points each manager scored in the gameweeks that belong to a month. A gameweek belongs to the month its deadline falls in, the same way FPL runs its own monthly prizes, so a gameweek with a deadline on 31 October counts for October even if most of its matches are played in November.",
+    "While a gameweek is being played, its live points are included and the table moves as the matches go on. Managers level on points share the position.",
+  ],
   "gw-wins": [
     "One manager wins each gameweek in each league by posting the highest score. If two managers tie, the one whose starters scored more goals takes it, and if that is level too the one higher in the league table does.",
   ],

@@ -102,6 +102,14 @@ export const positionHistoryOptions = (
   ...FRESHNESS.gameweek,
 })
 
+export const managerOfTheMonthOptions = (
+  trpc: Trpc,
+  input: RouterInput["fpl"]["managerOfTheMonth"],
+) => ({
+  ...trpc.fpl.managerOfTheMonth.queryOptions(input),
+  ...FRESHNESS.gameweek,
+})
+
 export const draftChoicesOptions = (trpc: Trpc, leagueId: number) => ({
   ...trpc.fpl.draftChoices.queryOptions({ leagueId }),
   ...FRESHNESS.stable,
