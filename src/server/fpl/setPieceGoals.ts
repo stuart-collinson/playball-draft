@@ -6,15 +6,14 @@ import {
   lookUpSetPieceGoals,
   matchCoverage,
   matchPlayerKey,
-  nothingLoaded,
   sumSetPieceGoals,
   toMatchPlayer,
   uniqueMatchPlayers,
 } from "@pbd/lib/fpl/stats/setPieceGoals"
 import { buildMetaLookup, fetchSeasonScores } from "@pbd/server/fpl/seasonScores"
-import type { SeasonEntryMeta } from "@pbd/server/fpl/seasonScores"
 import { fetchSquadWeekStats } from "@pbd/server/fpl/squadWeeks"
 import { fetchSetPieceGoalsInMatch } from "@pbd/server/premierLeague/matchStats"
+import type { SeasonEntryMeta } from "@pbd/types/seasonScores.types"
 import type {
   MatchCoverage,
   ScoringFixture,
@@ -67,11 +66,6 @@ export const fetchSetPieceGoals = async (leagueIds: number[]): Promise<SetPieceG
     PREMIER_LEAGUE_REQUESTS_IN_FLIGHT,
     lookUpSetPieceGoals(fetchSetPieceGoalsInMatch, giveUpAt),
   )
-  if (nothingLoaded(lookups))
-    throw new TRPCError({
-      code: "BAD_GATEWAY",
-      message: "None of the Premier League match stats loaded",
-    })
 
   const goalsByMatchPlayer = new Map(
     lookups.map((lookup) => [matchPlayerKey(lookup.matchPlayer), lookup.goals]),

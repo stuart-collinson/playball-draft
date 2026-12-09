@@ -1,6 +1,6 @@
 import { round1 } from "@pbd/lib/format"
 import { sumAwards } from "@pbd/lib/fpl/stats/squadWeek"
-import type { ExplainAwards, SquadWeekStats } from "@pbd/lib/fpl/stats/squadWeek"
+import type { ExplainAwards, SquadWeekStats } from "@pbd/types/squadWeek.types"
 
 type SquadReturns = {
   goals: number

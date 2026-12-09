@@ -318,6 +318,3 @@ export const IS_VALID_STAT_SLUG = (slug: string): slug is StatSlug =>
   STAT_SLUGS.includes(slug as StatSlug)
 
 export const STAT_NEEDS_DATABASE = (slug: StatSlug): boolean => STAT_VIEWS[slug].kind === "survival"
-
-export const statUsesMatchStats = (slug: StatSlug): boolean =>
-  STAT_VIEWS[slug].kind === "setPieceGoals"

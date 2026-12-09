@@ -132,7 +132,6 @@ export const setPieceGoalsOptions = (trpc: Trpc, input: RouterInput["fpl"]["setP
       (state.data?.unavailableMatches ?? 0) > 0
         ? FRESHNESS.matchDay.staleTime
         : FRESHNESS.gameweek.staleTime,
-    retry: false,
   })
 
 export const rivalryGridOptions = (trpc: Trpc, input: RouterInput["fpl"]["rivalryGrid"]) => ({

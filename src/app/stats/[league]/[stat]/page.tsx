@@ -5,13 +5,7 @@ import { StatView } from "@pbd/components/Stats/StatView"
 import { StatViewSkeleton } from "@pbd/components/Stats/StatViewSkeleton"
 import { LEAGUE_SLUGS, LEAGUE_SLUG_TO_ID } from "@pbd/lib/constants/Fpl"
 import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
-import {
-  IS_VALID_STAT_SLUG,
-  STAT_LABELS,
-  STAT_NEEDS_DATABASE,
-  statUsesMatchStats,
-} from "@pbd/lib/constants/Stats"
-import type { StatSlug } from "@pbd/lib/constants/Stats"
+import { IS_VALID_STAT_SLUG, STAT_LABELS, STAT_NEEDS_DATABASE } from "@pbd/lib/constants/Stats"
 import { IS_VALID_LEAGUE_SCOPE, getLeagueIds, getLeagueLabel } from "@pbd/lib/leagues"
 import { isDatabaseConfigured } from "@pbd/server/db"
 import { prefetchStatQuery } from "@pbd/trpc/prefetch"
@@ -29,9 +23,6 @@ const FPL_ERROR_MESSAGE = "Fantasy Premier League didn't return the data behind 
 
 const DATABASE_ERROR_MESSAGE = "The streaks didn't load. Give it another go."
 
-const MATCH_STATS_ERROR_MESSAGE =
-  "This stat needs Fantasy Premier League and the Premier League's match stats, and one of them didn't load. Give it another go."
-
 type PageProps = {
   params: Promise<{ league: string; stat: string }>
 }
@@ -42,17 +33,12 @@ export const generateMetadata = async ({ params }: PageProps): Promise<Metadata>
   return { title: `${STAT_LABELS[stat]} · ${getLeagueLabel(league)}` }
 }
 
-const errorMessageFor = (stat: StatSlug): string => {
-  if (STAT_NEEDS_DATABASE(stat)) return DATABASE_ERROR_MESSAGE
-  if (statUsesMatchStats(stat)) return MATCH_STATS_ERROR_MESSAGE
-  return FPL_ERROR_MESSAGE
-}
-
 const StatPage = async ({ params }: PageProps): Promise<JSX.Element> => {
   const { league, stat } = await params
   if (!IS_VALID_LEAGUE_SCOPE(league) || !IS_VALID_STAT_SLUG(stat)) notFound()
 
-  if (STAT_NEEDS_DATABASE(stat) && !isDatabaseConfigured()) notFound()
+  const needsDatabase = STAT_NEEDS_DATABASE(stat)
+  if (needsDatabase && !isDatabaseConfigured()) notFound()
 
   const leagueIds = getLeagueIds(league)
   const queryClient = getQueryClient()
@@ -71,7 +57,10 @@ const StatPage = async ({ params }: PageProps): Promise<JSX.Element> => {
     <HydrateClient>
       <PageTitle title={STAT_LABELS[stat]} backHref={EXTRA_HREF} />
       <StatHelp stat={stat} />
-      <DataErrorBoundary title="Stat Unavailable" message={errorMessageFor(stat)}>
+      <DataErrorBoundary
+        title="Stat Unavailable"
+        message={needsDatabase ? DATABASE_ERROR_MESSAGE : FPL_ERROR_MESSAGE}
+      >
         <Suspense fallback={<StatViewSkeleton stat={stat} leagueIds={leagueIds} />}>
           <StatView stat={stat} leagueIds={leagueIds} />
         </Suspense>

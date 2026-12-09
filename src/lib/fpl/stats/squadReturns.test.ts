@@ -1,5 +1,5 @@
 import { sumSquadReturns } from "@pbd/lib/fpl/stats/squadReturns"
-import type { ExplainAwards, SquadWeekStats } from "@pbd/lib/fpl/stats/squadWeek"
+import type { ExplainAwards, SquadWeekStats } from "@pbd/types/squadWeek.types"
 import { describe, expect, it } from "vitest"
 
 const NO_TALLY = { value: 0, points: 0 }

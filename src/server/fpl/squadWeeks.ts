@@ -8,7 +8,6 @@ import {
   officialXiReturns,
 } from "@pbd/lib/fpl/gameweek/gameweekReturns"
 import { creditedGoalFixtures, summariseSquadWeek } from "@pbd/lib/fpl/stats/squadWeek"
-import type { SquadWeekStats } from "@pbd/lib/fpl/stats/squadWeek"
 import { fetchBootstrapStatic } from "@pbd/server/fpl/bootstrap"
 import { SERVER_TTL, fetchFpl, fetchFplSafe } from "@pbd/server/fpl/client"
 import type {
@@ -19,6 +18,7 @@ import type {
   GameweekReturnsLookups,
 } from "@pbd/types/fpl.types"
 import type { ScoringFixture } from "@pbd/types/setPieces.types"
+import type { SquadWeekStats } from "@pbd/types/squadWeek.types"
 
 type FetchedSquadWeek = SquadWeekStats & {
   hasPicks: boolean

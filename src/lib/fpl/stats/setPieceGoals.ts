@@ -34,9 +34,6 @@ export const lookUpSetPieceGoals =
 const failedLookups = (lookups: MatchPlayerLookup[]): MatchPlayerLookup[] =>
   lookups.filter((lookup) => lookup.goals === null)
 
-export const nothingLoaded = (lookups: MatchPlayerLookup[]): boolean =>
-  lookups.length > 0 && failedLookups(lookups).length === lookups.length
-
 export const matchPlayerKey = ({ matchCode, playerCode }: MatchPlayer): string =>
   `${matchCode}-${playerCode}`
 

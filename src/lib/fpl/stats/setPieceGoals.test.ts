@@ -2,7 +2,6 @@ import {
   lookUpSetPieceGoals,
   matchCoverage,
   matchPlayerKey,
-  nothingLoaded,
   sumSetPieceGoals,
   toMatchPlayer,
   uniqueMatchPlayers,
@@ -155,20 +154,6 @@ describe("matchCoverage", () => {
     const lookups = [lookup(100, 7, true), lookup(200, 9, true)]
 
     expect(matchCoverage(fixtures, lookups)).toEqual({ unavailableMatches: 0, scoringMatches: 2 })
-  })
-})
-
-describe("nothingLoaded", () => {
-  it("is true when every lookup failed", () => {
-    expect(nothingLoaded([lookup(100, 7, false), lookup(200, 9, false)])).toBe(true)
-  })
-
-  it("is false when at least one lookup loaded", () => {
-    expect(nothingLoaded([lookup(100, 7, true), lookup(200, 9, false)])).toBe(false)
-  })
-
-  it("is false when there was nothing to look up", () => {
-    expect(nothingLoaded([])).toBe(false)
   })
 })
 

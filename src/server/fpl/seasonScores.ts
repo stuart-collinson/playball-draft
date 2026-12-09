@@ -6,6 +6,7 @@ import { fetchBootstrapStatic, finishedEventIds } from "@pbd/server/fpl/bootstra
 import { SERVER_TTL, fetchFpl } from "@pbd/server/fpl/client"
 import { fetchLeagueDetails } from "@pbd/server/fpl/leagueData"
 import type { EntryHistoryResponse, LeagueDetailsResponse } from "@pbd/types/fpl.types"
+import type { SeasonEntryMeta } from "@pbd/types/seasonScores.types"
 
 type SeasonScoreRow = {
   event: number
@@ -13,12 +14,8 @@ type SeasonScoreRow = {
   totalPoints: number
 }
 
-export type SeasonEntry = {
-  entryApiId: number
+export type SeasonEntry = SeasonEntryMeta & {
   entryId: number
-  leagueId: number
-  managerName: string
-  teamName: string
   rows: SeasonScoreRow[]
 }
 
@@ -26,11 +23,6 @@ export type SeasonScores = {
   finishedEvents: number[]
   entries: SeasonEntry[]
 }
-
-export type SeasonEntryMeta = Pick<
-  SeasonEntry,
-  "entryApiId" | "leagueId" | "managerName" | "teamName"
->
 
 export const buildMetaLookup = (
   entries: SeasonEntry[],
