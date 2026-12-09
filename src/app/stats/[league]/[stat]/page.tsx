@@ -17,8 +17,6 @@ import { Suspense } from "react"
 
 export const dynamic = "force-dynamic"
 
-export const maxDuration = 60
-
 const FPL_ERROR_MESSAGE = "Fantasy Premier League didn't return the data behind this stat."
 
 const DATABASE_ERROR_MESSAGE = "The streaks didn't load. Give it another go."

@@ -76,9 +76,10 @@ isn't FPL: Pens Scored and Free Kicks Scored read each scorer's match stats from
 League's own API, because FPL doesn't record how a goal was scored. Those responses are parsed
 through a Zod schema and logged under their own `[premier-league]` tag. A match from the last seven
 days is kept for an hour, since Opta and Dubious Goals Panel corrections can still land; an older
-match is kept for a week. The API allows 300 requests a minute, so lookups run twelve at a time
-within a deadline, and any that don't load are reported on the page as missing rather than failing
-it.
+match is kept for a week. The API allows 300 requests a minute per client, which a cold cache late
+in the season can exceed: lookups run twelve at a time until a fifty-second deadline, any that are
+refused or don't finish are reported on the page as missing rather than failing it, and the next
+load fills them in from the cache.
 
 Because it is Next's Data Cache, the TTL is **shared across all users**. A hundred people watching
 a live gameweek generate the same upstream load as one. Each endpoint gets its own constant so the
