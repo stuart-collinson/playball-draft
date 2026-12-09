@@ -348,6 +348,53 @@ describe("fetchManagerOfTheMonth", () => {
     expect(snapshot.lastSettledEvent).toBe(14)
   })
 
+  it("scores a settled gameweek from FPL's history when its live data did not load", async () => {
+    fetchFpl.mockResolvedValue(game(15, true))
+    fetchSeasonEntriesForEveryGameweek.mockResolvedValue([
+      seasonEntry(1, [
+        { event: 13, points: 50 },
+        { event: 14, points: 60 },
+        { event: 15, points: 40 },
+      ]),
+      seasonEntry(2, [
+        { event: 13, points: 70 },
+        { event: 14, points: 30 },
+        { event: 15, points: 25 },
+      ]),
+    ])
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 0, 2: 0 }, fixtures: "not loaded" }),
+    )
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot).toMatchObject({ unscoredEvent: null, lastSettledEvent: 15 })
+    expect([pointsFor(snapshot, 1), pointsFor(snapshot, 2)]).toEqual([150, 125])
+  })
+
+  it("scores a settled gameweek at FPL's confirmed zero for a squad whose picks did not load", async () => {
+    fetchFpl.mockResolvedValue(game(15, true))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: 0, 2: 9 }, missingPicks: [1] }),
+    )
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(snapshot).toMatchObject({ unscoredEvent: null, lastSettledEvent: 15 })
+    expect(pointsFor(snapshot, 1)).toBe(110)
+  })
+
+  it("scores a settled gameweek at FPL's confirmed negative score for a squad whose picks did not load", async () => {
+    fetchFpl.mockResolvedValue(game(15, true))
+    fetchEventSquads.mockResolvedValue(
+      squadsFor({ eventTotals: { 1: -2, 2: 9 }, missingPicks: [1] }),
+    )
+
+    const snapshot = await fetchManagerOfTheMonth(LEAGUE_IDS)
+
+    expect(pointsFor(snapshot, 1)).toBe(108)
+  })
+
   it("skips the live squads entirely before the season has a current gameweek", async () => {
     fetchFpl.mockResolvedValue(game(null, false))
 

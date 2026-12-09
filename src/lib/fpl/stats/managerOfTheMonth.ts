@@ -116,14 +116,17 @@ export const seasonTotalsBefore = (
     ]),
   )
 
-export const withConfirmedEventTotals = (
+export const confirmedEventTotals = (
   standings: Standing[],
   totalsBefore: Record<number, number>,
-): Standing[] =>
-  standings.map((standing) =>
-    standing.total - (totalsBefore[standing.league_entry] ?? 0) === standing.event_total
-      ? standing
-      : { ...standing, event_total: 0 },
+): Map<number, number> =>
+  new Map(
+    standings
+      .filter(
+        (standing) =>
+          standing.total - (totalsBefore[standing.league_entry] ?? 0) === standing.event_total,
+      )
+      .map((standing) => [standing.league_entry, standing.event_total]),
   )
 
 const scoredThroughCurrentGameweek = (

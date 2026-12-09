@@ -1,5 +1,6 @@
 import {
   buildManagerOfTheMonth,
+  confirmedEventTotals,
   gameweekRangeLabel,
   groupGameweeksByMonth,
   isMonthCrowned,
@@ -14,7 +15,6 @@ import {
   seasonTotalsBefore,
   startedMonths,
   sumPointsByMonth,
-  withConfirmedEventTotals,
 } from "@pbd/lib/fpl/stats/managerOfTheMonth"
 import type { Standing } from "@pbd/types/fpl.types"
 import type {
@@ -231,7 +231,7 @@ describe("seasonTotalsBefore", () => {
   })
 })
 
-describe("withConfirmedEventTotals", () => {
+describe("confirmedEventTotals", () => {
   const standing = (leagueEntry: number, total: number, eventTotal: number): Standing => ({
     event_total: eventTotal,
     last_rank: 0,
@@ -242,21 +242,30 @@ describe("withConfirmedEventTotals", () => {
   })
 
   it("keeps an event total that the season total confirms belongs to the current gameweek", () => {
-    const standings = withConfirmedEventTotals([standing(1, 770, 52)], { 1: 718 })
+    const totals = confirmedEventTotals([standing(1, 770, 52)], { 1: 718 })
 
-    expect(standings[0]?.event_total).toBe(52)
+    expect(totals.get(1)).toBe(52)
   })
 
-  it("drops an event total the season total shows is still the previous gameweek's", () => {
-    const standings = withConfirmedEventTotals([standing(1, 718, 70)], { 1: 718 })
+  it("leaves out an event total the season total shows is still the previous gameweek's", () => {
+    const totals = confirmedEventTotals([standing(1, 718, 70)], { 1: 718 })
 
-    expect(standings[0]?.event_total).toBe(0)
+    expect(totals.has(1)).toBe(false)
+  })
+
+  it("keeps a confirmed score of zero or below apart from a missing one", () => {
+    const totals = confirmedEventTotals([standing(1, 718, 0), standing(2, 596, -2)], {
+      1: 718,
+      2: 598,
+    })
+
+    expect([totals.get(1), totals.get(2)]).toEqual([0, -2])
   })
 
   it("trusts the opening gameweek's event total, when there is no earlier running total", () => {
-    const standings = withConfirmedEventTotals([standing(1, 45, 45)], {})
+    const totals = confirmedEventTotals([standing(1, 45, 45)], {})
 
-    expect(standings[0]?.event_total).toBe(45)
+    expect(totals.get(1)).toBe(45)
   })
 })
 
