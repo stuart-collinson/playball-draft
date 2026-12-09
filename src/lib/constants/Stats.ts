@@ -14,13 +14,9 @@ export type StatViewSpec =
   | { kind: "trades"; sortBy: "total" | "avg"; minGws?: number }
   | { kind: "positionHistory" }
   | { kind: "pointsRace" }
-  | { kind: "roundRobin"; variant: "round-robin" | "luck" }
-  | { kind: "distribution"; variant: "consistency" | "thresholds" }
+  | { kind: "thresholds" }
   | { kind: "bench" }
   | { kind: "squadReturns"; variant: "goals" | "assists" | "clean-sheets" | "defcon" }
-  | { kind: "form" }
-  | { kind: "streaks" }
-  | { kind: "pace" }
   | { kind: "rivalry" }
   | { kind: "gotAway" }
   | { kind: "freeAgentXi" }
@@ -49,12 +45,6 @@ const STAT_SLUGS = [
   "best-trades",
   "best-trades-ppg",
   "points-race",
-  "form",
-  "round-robin",
-  "luck",
-  "pace",
-  "streaks",
-  "consistency",
   "thresholds",
   "bench",
   "goals",
@@ -82,12 +72,6 @@ export const STAT_LABELS: Record<StatSlug, string> = {
   "best-trades": "Best Trades (Total)",
   "best-trades-ppg": "Best Trades (Avg PPG)",
   "points-race": "Points Race",
-  form: "Form (Last 6)",
-  "round-robin": "Round Robin",
-  luck: "Luck Index",
-  pace: "Title Pace",
-  streaks: "Streaks",
-  consistency: "Consistency",
   thresholds: "60 Point Club",
   bench: "Bench Points Wasted",
   goals: "Most Goals",
@@ -115,12 +99,6 @@ export const STAT_TILE_LABELS: Record<StatSlug, string> = {
   "best-trades": "Trades",
   "best-trades-ppg": "Trades PPG",
   "points-race": "Race",
-  form: "Form",
-  "round-robin": "Round Robin",
-  luck: "Luck",
-  pace: "Pace",
-  streaks: "Streaks",
-  consistency: "Consistency",
   thresholds: "60 Point Club",
   bench: "Bench",
   goals: "Goals",
@@ -153,13 +131,7 @@ export const STAT_VIEWS: Record<StatSlug, StatViewSpec> = {
   "best-trades": { kind: "trades", sortBy: "total" },
   "best-trades-ppg": { kind: "trades", sortBy: "avg", minGws: TRADE_AVG_MIN_GWS },
   "points-race": { kind: "pointsRace" },
-  form: { kind: "form" },
-  "round-robin": { kind: "roundRobin", variant: "round-robin" },
-  luck: { kind: "roundRobin", variant: "luck" },
-  pace: { kind: "pace" },
-  streaks: { kind: "streaks" },
-  consistency: { kind: "distribution", variant: "consistency" },
-  thresholds: { kind: "distribution", variant: "thresholds" },
+  thresholds: { kind: "thresholds" },
   bench: { kind: "bench" },
   goals: { kind: "squadReturns", variant: "goals" },
   assists: { kind: "squadReturns", variant: "assists" },
@@ -182,7 +154,7 @@ export const STAT_GROUPS: StatGroup[] = [
   {
     key: "race",
     label: "The Race",
-    slugs: ["position-history", "points-race", "pace", "form", "round-robin", "streaks"],
+    slugs: ["position-history", "points-race"],
   },
   {
     key: "managers",
@@ -201,9 +173,7 @@ export const STAT_GROUPS: StatGroup[] = [
       "worst-gw",
       "gw-wins",
       "gw-losses",
-      "luck",
       "relevancy",
-      "consistency",
     ],
   },
   {
@@ -231,19 +201,6 @@ export const STAT_HELP: Partial<Record<StatSlug, string[]>> = {
   relevancy: [
     "You score a point here every time you post the highest score in your league for a gameweek, and another every time you post the lowest. A big number means you keep making the headlines, good or bad. A small number means you sit quietly in the middle.",
     "Ties at either end are settled the same way as Survival Streak, so every gameweek has exactly one top and one bottom scorer.",
-  ],
-  consistency: [
-    "This measures how much your scores jump about from week to week. A small number means you post roughly the same score every time. A big number means you swing between brilliant and dreadful.",
-  ],
-  "round-robin": [
-    "Each gameweek your score is compared with every rival in your league. Beat their score and that is a win over them, score less and it is a loss, and matching them is a draw. Win % counts a draw as half a win. There are no fixtures here, so nobody gets an easy or a hard week.",
-  ],
-  luck: [
-    "Two rankings are being compared. Your table rank is where you sit on total points. Your round robin rank is where you sit on wins, which comes from beating rivals week by week on the Round Robin page.",
-    "Luck is your round robin rank minus your table rank. A plus number means the points table is kinder to you than your weekly results deserve, usually because one huge week padded your total. A minus number means you win plenty of weeks but have never banked a monster score, so the table sells you short. Zero means the table has you about right.",
-  ],
-  streaks: [
-    "A hot week means you beat the middle score in your league that gameweek. A cold week means you fell below it. The big number is the run you are on right now, and the line underneath shows your longest run of each. Landing exactly on the middle score ends a run.",
   ],
   "over-performers": [
     "This compares the goals and assists your starting eleven have actually got with the goals and assists they were expected to get (xGA), based on how good their chances were.",

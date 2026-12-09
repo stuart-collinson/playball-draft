@@ -107,19 +107,11 @@ export const draftChoicesOptions = (trpc: Trpc, leagueId: number) => ({
   ...FRESHNESS.stable,
 })
 
-export const roundRobinTableOptions = (
+export const scoreThresholdsOptions = (
   trpc: Trpc,
-  input: RouterInput["fpl"]["roundRobinTable"],
+  input: RouterInput["fpl"]["scoreThresholds"],
 ) => ({
-  ...trpc.fpl.roundRobinTable.queryOptions(input),
-  ...FRESHNESS.gameweek,
-})
-
-export const scoreDistributionTableOptions = (
-  trpc: Trpc,
-  input: RouterInput["fpl"]["scoreDistributionTable"],
-) => ({
-  ...trpc.fpl.scoreDistributionTable.queryOptions(input),
+  ...trpc.fpl.scoreThresholds.queryOptions(input),
   ...FRESHNESS.gameweek,
 })
 
@@ -130,21 +122,6 @@ export const benchTableOptions = (trpc: Trpc, input: RouterInput["fpl"]["benchTa
 
 export const squadReturnsOptions = (trpc: Trpc, input: RouterInput["fpl"]["squadReturns"]) => ({
   ...trpc.fpl.squadReturns.queryOptions(input),
-  ...FRESHNESS.gameweek,
-})
-
-export const formTableOptions = (trpc: Trpc, input: RouterInput["fpl"]["formTable"]) => ({
-  ...trpc.fpl.formTable.queryOptions(input),
-  ...FRESHNESS.gameweek,
-})
-
-export const streaksTableOptions = (trpc: Trpc, input: RouterInput["fpl"]["streaksTable"]) => ({
-  ...trpc.fpl.streaksTable.queryOptions(input),
-  ...FRESHNESS.gameweek,
-})
-
-export const paceTableOptions = (trpc: Trpc, input: RouterInput["fpl"]["paceTable"]) => ({
-  ...trpc.fpl.paceTable.queryOptions(input),
   ...FRESHNESS.gameweek,
 })
 

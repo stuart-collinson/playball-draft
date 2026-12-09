@@ -166,9 +166,9 @@ skin, a wizard step — stays in component state.
 
 **View selection lives in the URL, not in state.** Each stat is its own route, driven by a registry
 in `src/lib/constants/Stats.ts` that holds the slug, both label forms and a `STAT_VIEWS` spec. The
-twenty-nine stats are really a handful of component families with different props, so the variation
-is data and `StatView` stays one switch over the spec kind. That registry also generates the Extra tiles, so the menu and
-the routes cannot drift apart.
+stats are really a handful of component families with different props, so the variation is data
+and `StatView` stays one switch over the spec kind. That registry also generates the Extra tiles,
+so the menu and the routes cannot drift apart.
 
 **Shared building blocks, not copies.** `src/lib/leagues.ts` owns league-scope parsing
 (`getLeagueIds`, `getLeagueLabel`, `IS_VALID_LEAGUE_SCOPE`) for every page. `LeagueFilter` is the one
