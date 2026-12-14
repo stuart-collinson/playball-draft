@@ -6,6 +6,8 @@ export const PLAYER_HUB_PARAMS = {
   player: "player",
 } as const
 
+export const PUSHED_PLAYER_ENTRY_KEY = "playerHubPushedPlayer"
+
 export const OWNER_CARD_STYLES: Record<LeagueSlug, { card: string; label: string; ring: string }> =
   {
     premiership: {

@@ -1,10 +1,10 @@
 "use client"
 
 import { useDebouncedValue } from "@pbd/hooks/useDebouncedValue"
-import { PLAYER_HUB_PARAMS } from "@pbd/lib/constants/PlayerHub"
+import { PLAYER_HUB_PARAMS, PUSHED_PLAYER_ENTRY_KEY } from "@pbd/lib/constants/PlayerHub"
 import { parsePlayerParam } from "@pbd/lib/fpl/playerHub/params"
 import { useSearchParams } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 
 type PlayerHubUrlState = {
   draftQuery: string
@@ -16,7 +16,13 @@ type PlayerHubUrlState = {
 
 type ParamsEdit = (params: URLSearchParams) => void
 
+type PushedPlayerState = Record<typeof PUSHED_PLAYER_ENTRY_KEY, true>
+
 const QUERY_SETTLE_DELAY_MS = 300
+
+const pushedPlayerState = (): PushedPlayerState => ({ [PUSHED_PLAYER_ENTRY_KEY]: true })
+
+const isPushedPlayerEntry = (): boolean => window.history.state?.[PUSHED_PLAYER_ENTRY_KEY] === true
 
 const editedUrl = (edit: ParamsEdit): string => {
   const params = new URLSearchParams(window.location.search)
@@ -28,7 +34,7 @@ const editedUrl = (edit: ParamsEdit): string => {
 const replaceParams = (edit: ParamsEdit): void => {
   const url = editedUrl(edit)
   if (url === (window.location.search || window.location.pathname)) return
-  window.history.replaceState(null, "", url)
+  window.history.replaceState(isPushedPlayerEntry() ? pushedPlayerState() : null, "", url)
 }
 
 const writeQuery =
@@ -39,35 +45,44 @@ const writeQuery =
     else params.delete(PLAYER_HUB_PARAMS.query)
   }
 
+const queryInUrl = (): string =>
+  new URLSearchParams(window.location.search).get(PLAYER_HUB_PARAMS.query) ?? ""
+
 export const usePlayerHubUrlState = (): PlayerHubUrlState => {
   const searchParams = useSearchParams()
   const [draftQuery, setDraftQuery] = useState(
     () => searchParams.get(PLAYER_HUB_PARAMS.query) ?? "",
   )
   const settledQuery = useDebouncedValue(draftQuery, QUERY_SETTLE_DELAY_MS)
-  const hasPushedPlayerRef = useRef(false)
 
   useEffect(() => {
     replaceParams(writeQuery(settledQuery))
   }, [settledQuery])
 
+  useEffect(() => {
+    const restoreQueryFromHistory = (): void => setDraftQuery(queryInUrl())
+    window.addEventListener("popstate", restoreQueryFromHistory)
+    return () => window.removeEventListener("popstate", restoreQueryFromHistory)
+  }, [])
+
   const openPlayer = (playerId: number): void => {
     replaceParams(writeQuery(draftQuery))
     window.history.pushState(
-      null,
+      pushedPlayerState(),
       "",
       editedUrl((params) => params.set(PLAYER_HUB_PARAMS.player, String(playerId))),
     )
-    hasPushedPlayerRef.current = true
   }
 
   const closePlayer = (): void => {
-    if (hasPushedPlayerRef.current) {
-      hasPushedPlayerRef.current = false
+    if (isPushedPlayerEntry()) {
       window.history.back()
       return
     }
-    replaceParams((params) => params.delete(PLAYER_HUB_PARAMS.player))
+    replaceParams((params) => {
+      params.delete(PLAYER_HUB_PARAMS.player)
+      writeQuery(draftQuery)(params)
+    })
   }
 
   return {
