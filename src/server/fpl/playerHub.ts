@@ -1,7 +1,7 @@
 import "server-only"
 
 import { FPL_ENDPOINTS, LEAGUE_IDS_IN_ORDER } from "@pbd/lib/constants/Fpl"
-import { findLatestAcquisition } from "@pbd/lib/fpl/playerHub/ownerStory"
+import { findCurrentAcquisition } from "@pbd/lib/fpl/playerHub/ownerStory"
 import {
   availabilityOf,
   buildSeasonStats,
@@ -98,7 +98,7 @@ const describeOwnership = (
 ): LeagueOwnership => {
   if (ownerEntryId === null) return { leagueId, ownerEntryId, story: null }
 
-  const acquisition = findLatestAcquisition({ elementId, entryId: ownerEntryId }, moves)
+  const acquisition = findCurrentAcquisition({ elementId, entryId: ownerEntryId }, moves)
   if (!acquisition) return { leagueId, ownerEntryId, story: null }
 
   return {

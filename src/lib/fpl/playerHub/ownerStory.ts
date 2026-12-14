@@ -1,10 +1,20 @@
 import { PROCESSED_TRADE_STATE, TRANSACTION_KIND_BY_CODE } from "@pbd/lib/constants/Fpl"
-import { buildTradeAcquisitions, isAcceptedPickup } from "@pbd/lib/fpl/stats/ownership"
+import {
+  type OwnershipRecord,
+  buildTradeAcquisitions,
+  buildTradeDrops,
+  isAcceptedPickup,
+} from "@pbd/lib/fpl/stats/ownership"
+import type { Trade, Transaction } from "@pbd/types/fpl.types"
 import type { LeagueMoves, PlayerAcquisition } from "@pbd/types/playerHub.types"
 
-type DatedAcquisition = {
-  acquisition: PlayerAcquisition
+type DatedMove = {
+  event: number
   occurredAt: number
+}
+
+type DatedAcquisition = DatedMove & {
+  acquisition: PlayerAcquisition
 }
 
 type OwnedPlayer = {
@@ -12,70 +22,92 @@ type OwnedPlayer = {
   entryId: number
 }
 
+type TradeSide = (trades: Trade[]) => OwnershipRecord[]
+
+const dateAcquisition = (acquisition: PlayerAcquisition, occurredAt: string): DatedAcquisition => ({
+  acquisition,
+  event: acquisition.event,
+  occurredAt: Date.parse(occurredAt),
+})
+
 const draftAcquisitions = (
   { elementId, entryId }: OwnedPlayer,
   moves: LeagueMoves,
 ): DatedAcquisition[] =>
   moves.choices
     .filter((choice) => choice.element === elementId && choice.entry === entryId)
-    .map((choice) => ({
-      acquisition: {
-        kind: "draft",
-        event: moves.startEvent,
-        round: choice.round,
-        pick: choice.pick,
-      },
-      occurredAt: Date.parse(choice.choice_time),
-    }))
+    .map((choice) =>
+      dateAcquisition(
+        { kind: "draft", event: moves.startEvent, round: choice.round, pick: choice.pick },
+        choice.choice_time,
+      ),
+    )
+
+const acceptedPickupsBy = (entryId: number, moves: LeagueMoves): Transaction[] =>
+  moves.transactions.filter(isAcceptedPickup).filter((transaction) => transaction.entry === entryId)
 
 const pickupAcquisitions = (
   { elementId, entryId }: OwnedPlayer,
   moves: LeagueMoves,
 ): DatedAcquisition[] =>
-  moves.transactions
-    .filter(isAcceptedPickup)
-    .filter((transaction) => transaction.element_in === elementId && transaction.entry === entryId)
+  acceptedPickupsBy(entryId, moves)
+    .filter((transaction) => transaction.element_in === elementId)
     .flatMap((transaction) => {
       const kind = TRANSACTION_KIND_BY_CODE[transaction.kind]
       if (!kind) return []
-      return [
-        {
-          acquisition: { kind, event: transaction.event },
-          occurredAt: Date.parse(transaction.added),
-        },
-      ]
+      return [dateAcquisition({ kind, event: transaction.event }, transaction.added)]
     })
 
-const tradeAcquisitions = (
+const pickupReleases = ({ elementId, entryId }: OwnedPlayer, moves: LeagueMoves): DatedMove[] =>
+  acceptedPickupsBy(entryId, moves)
+    .filter((transaction) => transaction.element_out === elementId)
+    .map((transaction) => ({ event: transaction.event, occurredAt: Date.parse(transaction.added) }))
+
+const tradeMoves = (
   { elementId, entryId }: OwnedPlayer,
   moves: LeagueMoves,
-): DatedAcquisition[] =>
+  side: TradeSide,
+): DatedMove[] =>
   moves.trades
     .filter((trade) => trade.state === PROCESSED_TRADE_STATE)
-    .flatMap((trade) =>
-      buildTradeAcquisitions([trade])
-        .filter((record) => record.element === elementId && record.entryId === entryId)
-        .map((record) => ({
-          acquisition: { kind: "trade" as const, event: record.event },
-          occurredAt: Date.parse(trade.response_time),
-        })),
+    .filter((trade) =>
+      side([trade]).some((record) => record.element === elementId && record.entryId === entryId),
     )
+    .map((trade) => ({ event: trade.event, occurredAt: Date.parse(trade.response_time) }))
 
-const isLaterThan = (candidate: DatedAcquisition, current: DatedAcquisition): boolean => {
-  if (candidate.acquisition.event !== current.acquisition.event)
-    return candidate.acquisition.event > current.acquisition.event
+const tradeAcquisitions = (owned: OwnedPlayer, moves: LeagueMoves): DatedAcquisition[] =>
+  tradeMoves(owned, moves, buildTradeAcquisitions).map((move) => ({
+    ...move,
+    acquisition: { kind: "trade", event: move.event },
+  }))
+
+const isLaterThan = (candidate: DatedMove, current: DatedMove): boolean => {
+  if (candidate.event !== current.event) return candidate.event > current.event
   return candidate.occurredAt > current.occurredAt
 }
 
-export const findLatestAcquisition = (
+const latestOf = <Move extends DatedMove>(datedMoves: Move[]): Move | null =>
+  datedMoves.reduce<Move | null>(
+    (latest, candidate) => (latest && !isLaterThan(candidate, latest) ? latest : candidate),
+    null,
+  )
+
+export const findCurrentAcquisition = (
   owned: OwnedPlayer,
   moves: LeagueMoves,
-): PlayerAcquisition | null =>
-  [
+): PlayerAcquisition | null => {
+  const acquisition = latestOf([
     ...draftAcquisitions(owned, moves),
     ...pickupAcquisitions(owned, moves),
     ...tradeAcquisitions(owned, moves),
-  ].reduce<DatedAcquisition | null>(
-    (latest, candidate) => (latest && !isLaterThan(candidate, latest) ? latest : candidate),
-    null,
-  )?.acquisition ?? null
+  ])
+  if (!acquisition) return null
+
+  const release = latestOf([
+    ...pickupReleases(owned, moves),
+    ...tradeMoves(owned, moves, buildTradeDrops),
+  ])
+  if (release && !isLaterThan(acquisition, release)) return null
+
+  return acquisition.acquisition
+}

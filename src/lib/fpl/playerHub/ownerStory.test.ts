@@ -1,4 +1,4 @@
-import { findLatestAcquisition } from "@pbd/lib/fpl/playerHub/ownerStory"
+import { findCurrentAcquisition } from "@pbd/lib/fpl/playerHub/ownerStory"
 import type { DraftChoice, Trade, Transaction } from "@pbd/types/fpl.types"
 import type { LeagueMoves } from "@pbd/types/playerHub.types"
 import { describe, expect, it } from "vitest"
@@ -64,15 +64,15 @@ const moves = (overrides: Partial<LeagueMoves>): LeagueMoves => ({
 
 const OWNED_PALMER = { elementId: PALMER, entryId: OWNER }
 
-describe("findLatestAcquisition", () => {
+describe("findCurrentAcquisition", () => {
   it("describes a player kept since the draft by round and pick", () => {
-    const result = findLatestAcquisition(OWNED_PALMER, moves({ choices: [choice({})] }))
+    const result = findCurrentAcquisition(OWNED_PALMER, moves({ choices: [choice({})] }))
 
     expect(result).toEqual({ kind: "draft", event: 1, round: 1, pick: 3 })
   })
 
   it("dates a drafted player from the league's first gameweek", () => {
-    const result = findLatestAcquisition(
+    const result = findCurrentAcquisition(
       OWNED_PALMER,
       moves({ startEvent: 3, choices: [choice({})] }),
     )
@@ -81,11 +81,11 @@ describe("findLatestAcquisition", () => {
   })
 
   it("names an accepted waiver and a free-agent signing by their kind", () => {
-    const waiver = findLatestAcquisition(
+    const waiver = findCurrentAcquisition(
       OWNED_PALMER,
       moves({ transactions: [transaction({ kind: "w", event: 6 })] }),
     )
-    const freeAgent = findLatestAcquisition(
+    const freeAgent = findCurrentAcquisition(
       OWNED_PALMER,
       moves({ transactions: [transaction({ kind: "f", event: 7 })] }),
     )
@@ -95,7 +95,7 @@ describe("findLatestAcquisition", () => {
   })
 
   it("ignores waivers that were not accepted", () => {
-    const result = findLatestAcquisition(
+    const result = findCurrentAcquisition(
       OWNED_PALMER,
       moves({ transactions: [transaction({ result: "di" })] }),
     )
@@ -104,7 +104,7 @@ describe("findLatestAcquisition", () => {
   })
 
   it("takes the most recent stint when a player was drafted, dropped and picked up again", () => {
-    const result = findLatestAcquisition(
+    const result = findCurrentAcquisition(
       OWNED_PALMER,
       moves({ choices: [choice({})], transactions: [transaction({ kind: "f", event: 12 })] }),
     )
@@ -113,7 +113,7 @@ describe("findLatestAcquisition", () => {
   })
 
   it("breaks a same-gameweek tie by the later timestamp", () => {
-    const result = findLatestAcquisition(
+    const result = findCurrentAcquisition(
       OWNED_PALMER,
       moves({
         transactions: [
@@ -127,13 +127,13 @@ describe("findLatestAcquisition", () => {
   })
 
   it("credits the offering manager with the player they asked for in a trade", () => {
-    const result = findLatestAcquisition(OWNED_PALMER, moves({ trades: [trade({})] }))
+    const result = findCurrentAcquisition(OWNED_PALMER, moves({ trades: [trade({})] }))
 
     expect(result).toEqual({ kind: "trade", event: 9 })
   })
 
   it("credits the receiving manager with the player they were offered in a trade", () => {
-    const result = findLatestAcquisition(
+    const result = findCurrentAcquisition(
       { elementId: PALMER, entryId: RIVAL },
       moves({ trades: [trade({ tradeitem_set: [{ element_in: 999, element_out: PALMER }] })] }),
     )
@@ -142,13 +142,104 @@ describe("findLatestAcquisition", () => {
   })
 
   it("ignores trades that were never processed", () => {
-    const result = findLatestAcquisition(OWNED_PALMER, moves({ trades: [trade({ state: "o" })] }))
+    const result = findCurrentAcquisition(OWNED_PALMER, moves({ trades: [trade({ state: "o" })] }))
 
     expect(result).toBeNull()
   })
 
+  it("tells no story when the owner's last move was dropping him for a free agent", () => {
+    const result = findCurrentAcquisition(
+      OWNED_PALMER,
+      moves({
+        choices: [choice({})],
+        transactions: [transaction({ kind: "f", event: 6, element_in: 1, element_out: PALMER })],
+      }),
+    )
+
+    expect(result).toBeNull()
+  })
+
+  it("tells no story when the owner's last move was trading him away", () => {
+    const result = findCurrentAcquisition(
+      OWNED_PALMER,
+      moves({
+        transactions: [transaction({ kind: "w", event: 4 })],
+        trades: [trade({ event: 9, tradeitem_set: [{ element_in: 999, element_out: PALMER }] })],
+      }),
+    )
+
+    expect(result).toBeNull()
+  })
+
+  it("tells the story of the stint that began after the owner last dropped him", () => {
+    const result = findCurrentAcquisition(
+      OWNED_PALMER,
+      moves({
+        choices: [choice({})],
+        transactions: [
+          transaction({ kind: "f", event: 6, element_in: 1, element_out: PALMER }),
+          transaction({ kind: "w", event: 14 }),
+        ],
+      }),
+    )
+
+    expect(result).toEqual({ kind: "waiver", event: 14 })
+  })
+
+  it("orders a drop and a pickup in the same gameweek by when each happened", () => {
+    const droppedThenSigned = findCurrentAcquisition(
+      OWNED_PALMER,
+      moves({
+        choices: [choice({})],
+        transactions: [
+          transaction({
+            kind: "f",
+            event: 8,
+            element_in: 1,
+            element_out: PALMER,
+            added: "2026-10-01T09:00:00Z",
+          }),
+          transaction({ kind: "f", event: 8, added: "2026-10-02T09:00:00Z" }),
+        ],
+      }),
+    )
+    const signedThenDropped = findCurrentAcquisition(
+      OWNED_PALMER,
+      moves({
+        transactions: [
+          transaction({ kind: "f", event: 8, added: "2026-10-01T09:00:00Z" }),
+          transaction({
+            kind: "f",
+            event: 8,
+            element_in: 1,
+            element_out: PALMER,
+            added: "2026-10-02T09:00:00Z",
+          }),
+        ],
+      }),
+    )
+
+    expect(droppedThenSigned).toEqual({ kind: "freeAgent", event: 8 })
+    expect(signedThenDropped).toBeNull()
+  })
+
+  it("ignores drops that were never accepted and trades that were never processed", () => {
+    const result = findCurrentAcquisition(
+      OWNED_PALMER,
+      moves({
+        choices: [choice({})],
+        transactions: [
+          transaction({ kind: "w", event: 6, element_in: 1, element_out: PALMER, result: "di" }),
+        ],
+        trades: [trade({ state: "o", tradeitem_set: [{ element_in: 999, element_out: PALMER }] })],
+      }),
+    )
+
+    expect(result).toEqual({ kind: "draft", event: 1, round: 1, pick: 3 })
+  })
+
   it("ignores moves by other managers and for other players", () => {
-    const result = findLatestAcquisition(
+    const result = findCurrentAcquisition(
       OWNED_PALMER,
       moves({
         choices: [choice({ entry: RIVAL })],
