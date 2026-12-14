@@ -1,7 +1,11 @@
 import "server-only"
 
 import { FPL_ENDPOINTS, LEAGUE_IDS_IN_ORDER } from "@pbd/lib/constants/Fpl"
-import { findCurrentAcquisition } from "@pbd/lib/fpl/playerHub/ownerStory"
+import {
+  type LeagueOwnershipSources,
+  type PointsSince,
+  describeOwnership,
+} from "@pbd/lib/fpl/playerHub/ownership"
 import {
   availabilityOf,
   buildSeasonStats,
@@ -16,12 +20,12 @@ import {
 } from "@pbd/lib/fpl/playerHub/searchIndex"
 import { sumPointsWhileOwned } from "@pbd/lib/fpl/stats/ownership"
 import { fetchBootstrapStatic, finishedEventIds } from "@pbd/server/fpl/bootstrap"
-import { SERVER_TTL, fetchFpl, fetchFplSafe } from "@pbd/server/fpl/client"
+import { SERVER_TTL, fetchFplSafe } from "@pbd/server/fpl/client"
 import {
-  fetchLeagueDetails,
-  fetchLeagueDraftChoices,
-  fetchLeagueTrades,
-  fetchLeagueTransactions,
+  fetchLeagueDetailsOrNull,
+  fetchLeagueDraftChoicesOrNull,
+  fetchLeagueTradesOrNull,
+  fetchLeagueTransactionsOrNull,
 } from "@pbd/server/fpl/leagueData"
 import type {
   BootstrapStaticResponse,
@@ -29,21 +33,8 @@ import type {
   ElementSummaryResponse,
   FplElement,
 } from "@pbd/types/fpl.types"
-import type {
-  LeagueMoves,
-  LeagueOwnership,
-  PlayerProfile,
-  PlayerSearchEntry,
-} from "@pbd/types/playerHub.types"
+import type { LeagueMoves, PlayerProfile, PlayerSearchEntry } from "@pbd/types/playerHub.types"
 import { TRPCError } from "@trpc/server"
-
-type LeagueOwnershipSources = {
-  leagueId: number
-  ownerEntryId: number | null
-  moves: LeagueMoves
-}
-
-type PointsSince = (event: number) => number | null
 
 const RECENT_FORM_GAMEWEEKS = 5
 
@@ -59,53 +50,32 @@ const findElement = (bootstrap: BootstrapStaticResponse, elementId: number): Fpl
   return element
 }
 
-const fetchOwnerEntryId = async (leagueId: number, elementId: number): Promise<number | null> => {
-  const statuses = await fetchFpl<ElementStatusResponse>(
-    FPL_ENDPOINTS.elementStatus(leagueId),
-    SERVER_TTL.ELEMENT_STATUS,
-  )
-  return statuses.element_status.find((status) => status.element === elementId)?.owner ?? null
-}
-
-const fetchLeagueOwnershipSources = async (
-  leagueId: number,
-  elementId: number,
-): Promise<LeagueOwnershipSources> => {
-  const [ownerEntryId, details, choices, transactions, trades] = await Promise.all([
-    fetchOwnerEntryId(leagueId, elementId),
-    fetchLeagueDetails(leagueId),
-    fetchLeagueDraftChoices(leagueId),
-    fetchLeagueTransactions(leagueId),
-    fetchLeagueTrades(leagueId),
+const fetchLeagueMoves = async (leagueId: number): Promise<LeagueMoves | null> => {
+  const [details, choices, transactions, trades] = await Promise.all([
+    fetchLeagueDetailsOrNull(leagueId),
+    fetchLeagueDraftChoicesOrNull(leagueId),
+    fetchLeagueTransactionsOrNull(leagueId),
+    fetchLeagueTradesOrNull(leagueId),
   ])
+  if (!details || !choices || !transactions || !trades) return null
 
   return {
-    leagueId,
-    ownerEntryId,
-    moves: {
-      startEvent: details.league.start_event,
-      choices: choices.choices,
-      transactions: transactions.transactions,
-      trades: trades.trades,
-    },
+    startEvent: details.league.start_event,
+    choices: choices.choices,
+    transactions: transactions.transactions,
+    trades: trades.trades,
   }
 }
 
-const describeOwnership = (
-  elementId: number,
-  { leagueId, ownerEntryId, moves }: LeagueOwnershipSources,
-  pointsSince: PointsSince,
-): LeagueOwnership => {
-  if (ownerEntryId === null) return { leagueId, ownerEntryId, story: null }
-
-  const acquisition = findCurrentAcquisition({ elementId, entryId: ownerEntryId }, moves)
-  if (!acquisition) return { leagueId, ownerEntryId, story: null }
-
-  return {
-    leagueId,
-    ownerEntryId,
-    story: { acquisition, pointsSince: pointsSince(acquisition.event) },
-  }
+const fetchLeagueOwnershipSources = async (leagueId: number): Promise<LeagueOwnershipSources> => {
+  const [statuses, moves] = await Promise.all([
+    fetchFplSafe<ElementStatusResponse>(
+      FPL_ENDPOINTS.elementStatus(leagueId),
+      SERVER_TTL.ELEMENT_STATUS,
+    ),
+    fetchLeagueMoves(leagueId),
+  ])
+  return { leagueId, statuses, moves }
 }
 
 export const fetchPlayerProfile = async (elementId: number): Promise<PlayerProfile> => {
@@ -117,9 +87,7 @@ export const fetchPlayerProfile = async (elementId: number): Promise<PlayerProfi
       FPL_ENDPOINTS.elementSummary(elementId),
       SERVER_TTL.ELEMENT_SUMMARY,
     ),
-    Promise.all(
-      LEAGUE_IDS_IN_ORDER.map((leagueId) => fetchLeagueOwnershipSources(leagueId, elementId)),
-    ),
+    Promise.all(LEAGUE_IDS_IN_ORDER.map(fetchLeagueOwnershipSources)),
   ])
 
   const clubByTeamId = clubsByTeamId(bootstrap.teams)

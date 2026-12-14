@@ -182,8 +182,9 @@ skin, a wizard step — stays in component state.
 (about 14 KB gzipped, a seventh of the bootstrap it is cut from), pre-sorted by points and cached
 for a gameweek. Each keystroke filters it in memory in well under a millisecond, ignoring accents,
 so "odegaard" finds Ødegaard. Only opening a player asks the server for anything: one profile call
-that reads ownership from both leagues' `element-status` and fails loudly rather than calling an
-owned player a free agent.
+that reads ownership from both leagues' `element-status`. A league FPL can't answer for shows
+"Owner unknown", never a false free agent, and the owner's story is only told when every list it
+depends on loaded and agrees the owner still has him.
 
 **View selection lives in the URL, not in state.** Each stat is its own route, driven by a registry
 in `src/lib/constants/Stats.ts` that holds the slug, both label forms and a `STAT_VIEWS` spec. The

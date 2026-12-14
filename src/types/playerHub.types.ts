@@ -33,11 +33,23 @@ export type OwnerStory = {
   pointsSince: number | null
 }
 
-export type LeagueOwnership = {
-  leagueId: number
-  ownerEntryId: number | null
-  story: OwnerStory | null
+export type OwnedPlayer = {
+  elementId: number
+  entryId: number
 }
+
+export type UnownedStatus = Exclude<LeagueOwnership["status"], "owned">
+
+export type OwnerPlaceholderCopy = {
+  badge: string
+  title: string
+  caption: string
+}
+
+export type LeagueOwnership =
+  | { leagueId: number; status: "owned"; ownerEntryId: number; story: OwnerStory | null }
+  | { leagueId: number; status: "freeAgent" }
+  | { leagueId: number; status: "unknown" }
 
 export type PlayerAvailability = {
   flag: PitchFlag

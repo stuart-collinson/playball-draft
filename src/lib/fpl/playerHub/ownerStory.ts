@@ -6,7 +6,7 @@ import {
   isAcceptedPickup,
 } from "@pbd/lib/fpl/stats/ownership"
 import type { Trade, Transaction } from "@pbd/types/fpl.types"
-import type { LeagueMoves, PlayerAcquisition } from "@pbd/types/playerHub.types"
+import type { LeagueMoves, OwnedPlayer, PlayerAcquisition } from "@pbd/types/playerHub.types"
 
 type DatedMove = {
   event: number
@@ -15,11 +15,6 @@ type DatedMove = {
 
 type DatedAcquisition = DatedMove & {
   acquisition: PlayerAcquisition
-}
-
-type OwnedPlayer = {
-  elementId: number
-  entryId: number
 }
 
 type TradeSide = (trades: Trade[]) => OwnershipRecord[]

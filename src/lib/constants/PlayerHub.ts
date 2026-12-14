@@ -1,4 +1,5 @@
 import type { LeagueSlug } from "@pbd/lib/constants/Fpl"
+import type { OwnerPlaceholderCopy, UnownedStatus } from "@pbd/types/playerHub.types"
 
 export const PLAYER_HUB_PARAMS = {
   query: "q",
@@ -18,3 +19,8 @@ export const OWNER_CARD_STYLES: Record<LeagueSlug, { card: string; label: string
       ring: "ring-champ-500/70",
     },
   }
+
+export const OWNER_PLACEHOLDER_COPY: Record<UnownedStatus, OwnerPlaceholderCopy> = {
+  freeAgent: { badge: "FA", title: "Free agent", caption: "Up for grabs" },
+  unknown: { badge: "?", title: "Owner unknown", caption: "FPL didn't say" },
+}
