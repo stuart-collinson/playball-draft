@@ -33,6 +33,7 @@ Everything else lives behind **Extra**, which is a plain menu with no data of it
 | --- | --- |
 | `/awards/[league]` | Season-long awards |
 | `/picks/[league]` | Who owns whom, with squad and player detail modals |
+| `/player-hub` | Search any player in FPL and see who owns them in each league, how they got them, their form, fixtures and season stats |
 | `/stats/[league]/[stat]` | One route per stat — best/worst gameweeks, waiver and trade leaderboards, one-week wonders, relevancy, standings-over-time |
 | `/forfeits/[league]` | In progress — the password-gated forfeit archive, the app's first stateful feature |
 | `/luck-of-the-week` | The season's jammiest moments on a timeline, newest gameweek first — public to read, managed from the admin area |
@@ -88,7 +89,8 @@ it expires.
 Because it is Next's Data Cache, the TTL is **shared across all users**. A hundred people watching
 a live gameweek generate the same upstream load as one. Each endpoint gets its own constant so the
 same URL is never fetched under two different TTLs — live scores at 5s, current-gameweek picks at
-5m (locked at the deadline, so they can't change), finalised picks at 6h, draft choices at 1h. The
+5m (locked at the deadline, so they can't change), finalised picks at 6h, draft choices at 1h,
+league ownership (`element-status`) at 5m. The
 Data Cache revalidates stale-while-revalidate, so its TTL adds directly to worst-case staleness —
 which is why the live-chain endpoints (game, event-live, league details) sit at 5 seconds.
 
@@ -163,7 +165,7 @@ higher than anything worth setting.
 Tailwind CSS 4 · Radix UI · Recharts · Motion · Zod · Biome · Vitest · pnpm.
 
 **Typed end to end, no codegen.** tRPC procedures live in `src/server/routers/fpl/`, split by
-concern (`game`, `league`, `live`, `entries`, `stats`, `awards`, `bootstrap`). Types flow from
+concern (`game`, `league`, `live`, `entries`, `stats`, `awards`, `bootstrap`, `players`). Types flow from
 procedure to component automatically; Zod validates every procedure input.
 
 **One place per decision.** Server TTLs live only in `SERVER_TTL`. Client freshness lives only in
@@ -175,6 +177,13 @@ retuning a tier is a one-line change.
 **Server state vs client state are kept apart.** Anything from the API lives in the TanStack cache
 and is never copied elsewhere. The little client state there is — an open dialog, the chosen home
 skin, a wizard step — stays in component state.
+
+**Player search never leaves the browser.** The Player Hub loads one slim index of every player
+(about 14 KB gzipped, a seventh of the bootstrap it is cut from), pre-sorted by points and cached
+for a gameweek. Each keystroke filters it in memory in well under a millisecond, ignoring accents,
+so "odegaard" finds Ødegaard. Only opening a player asks the server for anything: one profile call
+that reads ownership from both leagues' `element-status` and fails loudly rather than calling an
+owned player a free agent.
 
 **View selection lives in the URL, not in state.** Each stat is its own route, driven by a registry
 in `src/lib/constants/Stats.ts` that holds the slug, both label forms and a `STAT_VIEWS` spec. The

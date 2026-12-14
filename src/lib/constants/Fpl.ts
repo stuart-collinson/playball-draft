@@ -1,3 +1,5 @@
+import type { TransactionKind } from "@pbd/types/fpl.types"
+
 export const LEAGUE_IDS = {
   PREMIERSHIP: 4683,
   CHAMPIONSHIP: 18956,
@@ -46,7 +48,15 @@ export const FPL_ENDPOINTS = {
     `${FPL_DRAFT_BASE}/entry/${entryId}/event/${eventId}`,
   elementSummary: (elementId: number) => `${FPL_DRAFT_BASE}/element-summary/${elementId}`,
   eventLive: (eventId: number) => `${FPL_DRAFT_BASE}/event/${eventId}/live`,
+  elementStatus: (leagueId: number) => `${FPL_DRAFT_BASE}/league/${leagueId}/element-status`,
 } as const
+
+export const PROCESSED_TRADE_STATE = "p"
+
+export const TRANSACTION_KIND_BY_CODE: Record<string, TransactionKind> = {
+  w: "waiver",
+  f: "freeAgent",
+}
 
 const NAV_SECTIONS = ["home", "leagues", "gameweek", "transactions", "extra"] as const
 
@@ -59,6 +69,7 @@ export const EXTRA_SECTIONS = [
   "forfeits",
   "luck-of-the-week",
   "picks",
+  "player-hub",
   "spin-the-wheel",
   "stats",
 ]

@@ -77,7 +77,7 @@ export type RawLeagueDetailsResponse = {
   standings: RawStanding[]
 }
 
-type DraftChoice = {
+export type DraftChoice = {
   choice_time: string
   element: number
   entry: number
@@ -106,6 +106,12 @@ export type DraftChoicesResponse = {
   idle: unknown[]
   element_status: ElementStatus[]
 }
+
+export type ElementStatusResponse = {
+  element_status: ElementStatus[]
+}
+
+export type TransactionKind = "waiver" | "freeAgent" | "trade"
 
 export type Transaction = {
   added: string
@@ -432,14 +438,27 @@ export type EventLiveResponse = {
   fixtures: EventLiveFixture[]
 }
 
-type ElementSummaryHistoryEntry = {
+export type ElementSummaryHistoryEntry = {
   element: number
   event: number
   total_points: number
+  minutes: number
+  opponent_team: number
+}
+
+export type ElementSummaryFixture = {
+  event: number | null
+  is_home: boolean
+  team_h: number
+  team_a: number
+  difficulty: number
+  started: boolean | null
+  finished: boolean
 }
 
 export type ElementSummaryResponse = {
   history: ElementSummaryHistoryEntry[]
+  fixtures: ElementSummaryFixture[]
 }
 
 export type BootstrapStaticResponse = {

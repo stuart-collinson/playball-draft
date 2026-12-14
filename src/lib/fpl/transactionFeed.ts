@@ -1,3 +1,4 @@
+import { PROCESSED_TRADE_STATE, TRANSACTION_KIND_BY_CODE } from "@pbd/lib/constants/Fpl"
 import { PARTICIPANT_BY_ENTRY_ID } from "@pbd/lib/constants/Participants"
 import { managerNameForEntryId } from "@pbd/lib/people"
 import type {
@@ -7,18 +8,12 @@ import type {
   Standing,
   Trade,
   Transaction,
+  TransactionKind,
 } from "@pbd/types/fpl.types"
 
 const ACCEPTED_TRANSACTION_RESULT = "a"
 
-const PROCESSED_TRADE_STATE = "p"
-
 const UNRANKED_POSITION = 0
-
-const TRANSACTION_KIND_BY_CODE: Record<string, TransactionKind> = {
-  w: "waiver",
-  f: "freeAgent",
-}
 
 const MOVE_KIND_ORDER: TransactionKind[] = ["waiver", "freeAgent", "trade"]
 
@@ -27,8 +22,6 @@ const MOVE_KIND_NOUNS: Record<TransactionKind, { singular: string; plural: strin
   freeAgent: { singular: "free agent", plural: "free agents" },
   trade: { singular: "trade", plural: "trades" },
 }
-
-export type TransactionKind = "waiver" | "freeAgent" | "trade"
 
 export type MovePlayer = {
   name: string

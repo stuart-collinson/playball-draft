@@ -5,6 +5,7 @@ import {
   ADMIN_LUCK_HREF,
   CUPS_HREF,
   LUCK_HREF,
+  PLAYER_HUB_HREF,
   forfeitsHref,
 } from "@pbd/lib/constants/Pages"
 import { STAT_GROUPS, STAT_NEEDS_DATABASE, STAT_TILE_LABELS } from "@pbd/lib/constants/Stats"
@@ -50,6 +51,7 @@ import {
   TrendingUp,
   Undo2,
   UserPlus,
+  UserSearch,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 
@@ -239,6 +241,12 @@ export const buildImportantTiles = ({
     href: `/picks/${DEFAULT_LEAGUE_SLUG}`,
     icon: ClipboardList,
     accent: "bg-violet-500/15 text-violet-400",
+  },
+  {
+    label: "Player Hub",
+    href: PLAYER_HUB_HREF,
+    icon: UserSearch,
+    accent: "bg-sky-500/15 text-sky-400",
   },
   {
     label: "Awards",

@@ -28,6 +28,8 @@ export const ADD_CUP_HREF = "/admin/cups/add"
 
 export const CUPS_HREF = "/cups"
 
+export const PLAYER_HUB_HREF = "/player-hub"
+
 export const cupHref = (cupId: string): string => `${CUPS_HREF}/${cupId}`
 
 export const forfeitsHref = (scope: LeagueScope): string => `/forfeits/${scope}`
