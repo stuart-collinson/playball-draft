@@ -9,10 +9,10 @@ const OWNER = 19443
 
 const LEAGUE = 4683
 
-const statuses = (owner: number | null): ElementStatusResponse => ({
+const statuses = (owner: number | null, status = owner ? "o" : "a"): ElementStatusResponse => ({
   element_status: [
     { element: 1, in_accepted_trade: false, owner: 77, status: "o" },
-    { element: PALMER, in_accepted_trade: false, owner, status: owner ? "o" : "a" },
+    { element: PALMER, in_accepted_trade: false, owner, status },
   ],
 })
 
@@ -66,6 +66,16 @@ describe("describeOwnership", () => {
     )
 
     expect(result).toEqual({ leagueId: LEAGUE, status: "freeAgent" })
+  })
+
+  it("says a freshly dropped player is on waivers rather than up for grabs", () => {
+    const result = describeOwnership(
+      PALMER,
+      { leagueId: LEAGUE, statuses: statuses(null, "w"), moves: MOVES },
+      pointsFromGameweek,
+    )
+
+    expect(result).toEqual({ leagueId: LEAGUE, status: "onWaivers" })
   })
 
   it("calls a player missing from the league's list a free agent", () => {

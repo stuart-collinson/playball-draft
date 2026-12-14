@@ -53,6 +53,8 @@ export const FPL_ENDPOINTS = {
 
 export const PROCESSED_TRADE_STATE = "p"
 
+export const ON_WAIVERS_ELEMENT_STATUS = "w"
+
 export const TRANSACTION_KIND_BY_CODE: Record<string, TransactionKind> = {
   w: "waiver",
   f: "freeAgent",

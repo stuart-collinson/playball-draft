@@ -1,3 +1,4 @@
+import { ON_WAIVERS_ELEMENT_STATUS } from "@pbd/lib/constants/Fpl"
 import { findCurrentAcquisition } from "@pbd/lib/fpl/playerHub/ownerStory"
 import type { ElementStatusResponse } from "@pbd/types/fpl.types"
 import type {
@@ -33,9 +34,13 @@ export const describeOwnership = (
 ): LeagueOwnership => {
   if (!statuses) return { leagueId, status: "unknown" }
 
-  const ownerEntryId =
-    statuses.element_status.find((status) => status.element === elementId)?.owner ?? null
-  if (ownerEntryId === null) return { leagueId, status: "freeAgent" }
+  const elementStatus = statuses.element_status.find((status) => status.element === elementId)
+  const ownerEntryId = elementStatus?.owner ?? null
+  if (ownerEntryId === null)
+    return {
+      leagueId,
+      status: elementStatus?.status === ON_WAIVERS_ELEMENT_STATUS ? "onWaivers" : "freeAgent",
+    }
 
   return {
     leagueId,

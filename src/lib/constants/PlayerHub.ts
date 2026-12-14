@@ -24,5 +24,6 @@ export const OWNER_CARD_STYLES: Record<LeagueSlug, { card: string; label: string
 
 export const OWNER_PLACEHOLDER_COPY: Record<UnownedStatus, OwnerPlaceholderCopy> = {
   freeAgent: { badge: "FA", title: "Free agent", caption: "Up for grabs" },
+  onWaivers: { badge: "W", title: "On waivers", caption: "Waiver claim only" },
   unknown: { badge: "?", title: "Owner unknown", caption: "FPL didn't say" },
 }

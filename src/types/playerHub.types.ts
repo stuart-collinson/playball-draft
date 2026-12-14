@@ -48,7 +48,7 @@ export type OwnerPlaceholderCopy = {
 
 export type LeagueOwnership =
   | { leagueId: number; status: "owned"; ownerEntryId: number; story: OwnerStory | null }
-  | { leagueId: number; status: "freeAgent" }
+  | { leagueId: number; status: "freeAgent" | "onWaivers" }
   | { leagueId: number; status: "unknown" }
 
 export type PlayerAvailability = {
