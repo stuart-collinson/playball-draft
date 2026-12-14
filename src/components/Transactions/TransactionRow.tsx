@@ -2,7 +2,8 @@ import { TransactionArrow } from "@pbd/components/Transactions/TransactionArrow"
 import { TransactionPlayer } from "@pbd/components/Transactions/TransactionPlayer"
 import { Badge } from "@pbd/components/ui/badge"
 import { cn } from "@pbd/lib/className"
-import type { TransactionKind, TransactionMove } from "@pbd/lib/fpl/transactionFeed"
+import type { TransactionMove } from "@pbd/lib/fpl/transactionFeed"
+import type { TransactionKind } from "@pbd/types/fpl.types"
 import type { JSX } from "react"
 
 type Props = {

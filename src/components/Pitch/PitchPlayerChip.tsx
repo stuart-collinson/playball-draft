@@ -1,6 +1,5 @@
-import { clubKit } from "@pbd/lib/constants/Clubs"
+import { KitShirt } from "@pbd/components/KitShirt/KitShirt"
 import type { PitchFlag, PitchPlayer } from "@pbd/types/pitch.types"
-import { Shirt } from "lucide-react"
 import type { JSX, ReactNode } from "react"
 
 type Props = {
@@ -56,7 +55,6 @@ const nameSize = (name: ReactNode): string => {
 }
 
 export const PitchPlayerChip = ({ player, variant = "starter" }: Props): JSX.Element => {
-  const kit = clubKit(player.club)
   const styles = VARIANTS[variant]
   const flag = player.flag ? FLAGS[player.flag] : null
   const plate = flag ?? styles
@@ -64,7 +62,7 @@ export const PitchPlayerChip = ({ player, variant = "starter" }: Props): JSX.Ele
   return (
     <div className="flex min-w-0 max-w-[74px] flex-1 basis-0 flex-col items-center gap-1">
       <div className={`relative ${styles.shirt}`}>
-        <Shirt size={22} strokeWidth={1.5} fill={kit.primary} color={kit.secondary} />
+        <KitShirt club={player.club} size={22} />
         {player.label && (
           <span className="absolute -left-1.5 -top-1 rounded bg-black/70 px-1 text-[8px] font-bold leading-[1.4] text-white/70">
             {player.label}

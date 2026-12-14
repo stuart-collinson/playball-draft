@@ -58,12 +58,14 @@ const normaliseStanding = (standing: RawStanding, index: number): Standing => ({
   total: standing.total ?? 0,
 })
 
-export const fetchLeagueDetails = async (leagueId: number): Promise<LeagueDetailsResponse> => {
+export const fetchLeagueDetailsOrNull = async (
+  leagueId: number,
+): Promise<LeagueDetailsResponse | null> => {
   const raw = await fetchFplSafe<RawLeagueDetailsResponse>(
     FPL_ENDPOINTS.leagueDetails(leagueId),
     SERVER_TTL.LEAGUE_DETAILS,
   )
-  if (!raw?.league) return emptyLeagueDetails(leagueId)
+  if (!raw?.league) return null
 
   return {
     league: raw.league,
@@ -72,18 +74,27 @@ export const fetchLeagueDetails = async (leagueId: number): Promise<LeagueDetail
   }
 }
 
+export const fetchLeagueDetails = async (leagueId: number): Promise<LeagueDetailsResponse> =>
+  (await fetchLeagueDetailsOrNull(leagueId)) ?? emptyLeagueDetails(leagueId)
+
+export const fetchLeagueTransactionsOrNull = (
+  leagueId: number,
+): Promise<TransactionsResponse | null> =>
+  fetchFplSafe<TransactionsResponse>(FPL_ENDPOINTS.transactions(leagueId), SERVER_TTL.TRANSACTIONS)
+
 export const fetchLeagueTransactions = async (leagueId: number): Promise<TransactionsResponse> =>
-  (await fetchFplSafe<TransactionsResponse>(
-    FPL_ENDPOINTS.transactions(leagueId),
-    SERVER_TTL.TRANSACTIONS,
-  )) ?? EMPTY_TRANSACTIONS
+  (await fetchLeagueTransactionsOrNull(leagueId)) ?? EMPTY_TRANSACTIONS
+
+export const fetchLeagueTradesOrNull = (leagueId: number): Promise<TradesResponse | null> =>
+  fetchFplSafe<TradesResponse>(FPL_ENDPOINTS.trades(leagueId), SERVER_TTL.TRADES)
 
 export const fetchLeagueTrades = async (leagueId: number): Promise<TradesResponse> =>
-  (await fetchFplSafe<TradesResponse>(FPL_ENDPOINTS.trades(leagueId), SERVER_TTL.TRADES)) ??
-  EMPTY_TRADES
+  (await fetchLeagueTradesOrNull(leagueId)) ?? EMPTY_TRADES
+
+export const fetchLeagueDraftChoicesOrNull = (
+  leagueId: number,
+): Promise<DraftChoicesResponse | null> =>
+  fetchFplSafe<DraftChoicesResponse>(FPL_ENDPOINTS.draftChoices(leagueId), SERVER_TTL.DRAFT_CHOICES)
 
 export const fetchLeagueDraftChoices = async (leagueId: number): Promise<DraftChoicesResponse> =>
-  (await fetchFplSafe<DraftChoicesResponse>(
-    FPL_ENDPOINTS.draftChoices(leagueId),
-    SERVER_TTL.DRAFT_CHOICES,
-  )) ?? EMPTY_DRAFT_CHOICES
+  (await fetchLeagueDraftChoicesOrNull(leagueId)) ?? EMPTY_DRAFT_CHOICES
