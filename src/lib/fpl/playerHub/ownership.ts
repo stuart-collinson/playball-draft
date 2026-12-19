@@ -27,6 +27,11 @@ const tellOwnerStory = (
   return { acquisition, pointsSince: pointsSince(acquisition.event) }
 }
 
+export const listOwnedPlayers = (statuses: ElementStatusResponse): OwnedPlayer[] =>
+  statuses.element_status.flatMap((status) =>
+    status.owner === null ? [] : [{ elementId: status.element, entryId: status.owner }],
+  )
+
 export const describeOwnership = (
   elementId: number,
   { leagueId, statuses, moves }: LeagueOwnershipSources,

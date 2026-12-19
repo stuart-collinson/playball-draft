@@ -1,10 +1,30 @@
 import type { LeagueSlug } from "@pbd/lib/constants/Fpl"
-import type { OwnerPlaceholderCopy, UnownedStatus } from "@pbd/types/playerHub.types"
+import type {
+  OwnerPlaceholderCopy,
+  PositionFilter,
+  UnownedStatus,
+} from "@pbd/types/playerHub.types"
 
 export const PLAYER_HUB_PARAMS = {
   query: "q",
   player: "player",
+  club: "club",
+  position: "position",
+  owner: "owner",
 } as const
+
+export const PLAYER_HUB_FILTER_PARAMS = [
+  PLAYER_HUB_PARAMS.club,
+  PLAYER_HUB_PARAMS.position,
+  PLAYER_HUB_PARAMS.owner,
+] as const
+
+export const POSITION_FILTERS: PositionFilter[] = [
+  { code: "GK", label: "Goalkeepers" },
+  { code: "DEF", label: "Defenders" },
+  { code: "MID", label: "Midfielders" },
+  { code: "FWD", label: "Forwards" },
+]
 
 export const PUSHED_PLAYER_ENTRY_KEY = "playerHubPushedPlayer"
 

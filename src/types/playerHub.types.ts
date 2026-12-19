@@ -10,11 +10,44 @@ export type PlayerSearchEntry = {
   totalPoints: number
 }
 
+export type PlayerHubClub = {
+  shortName: string
+  name: string
+}
+
+export type PlayerSearchIndex = {
+  players: PlayerSearchEntry[]
+  clubs: PlayerHubClub[]
+}
+
 export type SearchablePlayer = {
   player: PlayerSearchEntry
   names: string[]
   words: string[]
   compactNames: string[]
+}
+
+export type SearchablePlayerIndex = {
+  players: SearchablePlayer[]
+  clubs: PlayerHubClub[]
+}
+
+export type PositionFilter = {
+  code: string
+  label: string
+}
+
+export type PlayerHubOwner = {
+  slug: string
+  label: string
+  entryId: number
+  leagueId: number
+}
+
+export type PlayerHubFilters = {
+  club: PlayerHubClub | null
+  position: PositionFilter | null
+  owner: PlayerHubOwner | null
 }
 
 export type LeagueMoves = {

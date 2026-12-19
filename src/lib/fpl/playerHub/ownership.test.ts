@@ -1,4 +1,4 @@
-import { describeOwnership } from "@pbd/lib/fpl/playerHub/ownership"
+import { describeOwnership, listOwnedPlayers } from "@pbd/lib/fpl/playerHub/ownership"
 import type { DraftChoice, ElementStatusResponse } from "@pbd/types/fpl.types"
 import type { LeagueMoves } from "@pbd/types/playerHub.types"
 import { describe, expect, it } from "vitest"
@@ -116,5 +116,28 @@ describe("describeOwnership", () => {
     )
 
     expect(result).toMatchObject({ status: "owned", story: { pointsSince: null } })
+  })
+})
+
+describe("listOwnedPlayers", () => {
+  it("pairs each owned player with the entry that owns him", () => {
+    const owned = listOwnedPlayers(statuses(OWNER))
+
+    expect(owned).toEqual([
+      { elementId: 1, entryId: 77 },
+      { elementId: PALMER, entryId: OWNER },
+    ])
+  })
+
+  it("leaves out free agents and players on waivers", () => {
+    const owned = listOwnedPlayers({
+      element_status: [
+        { element: 1, in_accepted_trade: false, owner: null, status: "a" },
+        { element: 2, in_accepted_trade: false, owner: null, status: "w" },
+        { element: 3, in_accepted_trade: false, owner: OWNER, status: "o" },
+      ],
+    })
+
+    expect(owned).toEqual([{ elementId: 3, entryId: OWNER }])
   })
 })

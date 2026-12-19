@@ -3,6 +3,7 @@ import {
   managerNameForApiId,
   managerNameForEntryId,
   participantApiIdForSlug,
+  participantForSlug,
   participantImageForSlug,
   participantLabelForSlug,
   participantLeagueForSlug,
@@ -157,5 +158,19 @@ describe("personInitials", () => {
 
   it("stops at two letters for longer names", () => {
     expect(personInitials("Jean Claude Van Damme")).toBe("JC")
+  })
+})
+
+describe("participantForSlug", () => {
+  it("finds the participant a slug names, with their entry and league", () => {
+    expect(participantForSlug("richard-kane")).toMatchObject({
+      name: "Richard Kane",
+      entryId: expect.any(Number),
+      leagueId: expect.any(Number),
+    })
+  })
+
+  it("returns null for a slug no participant has", () => {
+    expect(participantForSlug("nobody-here")).toBeNull()
   })
 })

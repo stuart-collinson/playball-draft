@@ -5,6 +5,7 @@ import {
   type LeagueOwnershipSources,
   type PointsSince,
   describeOwnership,
+  listOwnedPlayers,
 } from "@pbd/lib/fpl/playerHub/ownership"
 import {
   availabilityOf,
@@ -20,7 +21,7 @@ import {
 } from "@pbd/lib/fpl/playerHub/searchIndex"
 import { sumPointsWhileOwned } from "@pbd/lib/fpl/stats/ownership"
 import { fetchBootstrapStatic, finishedEventIds } from "@pbd/server/fpl/bootstrap"
-import { SERVER_TTL, fetchFplSafe } from "@pbd/server/fpl/client"
+import { SERVER_TTL, fetchFpl, fetchFplSafe } from "@pbd/server/fpl/client"
 import {
   fetchLeagueDetailsOrNull,
   fetchLeagueDraftChoicesOrNull,
@@ -33,15 +34,28 @@ import type {
   ElementSummaryResponse,
   FplElement,
 } from "@pbd/types/fpl.types"
-import type { LeagueMoves, PlayerProfile, PlayerSearchEntry } from "@pbd/types/playerHub.types"
+import type {
+  LeagueMoves,
+  OwnedPlayer,
+  PlayerProfile,
+  PlayerSearchIndex,
+} from "@pbd/types/playerHub.types"
 import { TRPCError } from "@trpc/server"
 
 const RECENT_FORM_GAMEWEEKS = 5
 
 const UPCOMING_FIXTURE_COUNT = 3
 
-export const fetchPlayerSearchIndex = async (): Promise<PlayerSearchEntry[]> =>
+export const fetchPlayerSearchIndex = async (): Promise<PlayerSearchIndex> =>
   buildPlayerSearchIndex(await fetchBootstrapStatic())
+
+export const fetchLeagueOwnedPlayers = async (leagueId: number): Promise<OwnedPlayer[]> =>
+  listOwnedPlayers(
+    await fetchFpl<ElementStatusResponse>(
+      FPL_ENDPOINTS.elementStatus(leagueId),
+      SERVER_TTL.ELEMENT_STATUS,
+    ),
+  )
 
 const findElement = (bootstrap: BootstrapStaticResponse, elementId: number): FplElement => {
   const element = bootstrap.elements.find((candidate) => candidate.id === elementId)

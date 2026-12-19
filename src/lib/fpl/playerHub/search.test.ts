@@ -1,12 +1,6 @@
-import {
-  normaliseForSearch,
-  searchPlayers,
-  toSearchablePlayers,
-} from "@pbd/lib/fpl/playerHub/search"
+import { normaliseForSearch, searchPlayers, toSearchableIndex } from "@pbd/lib/fpl/playerHub/search"
 import type { PlayerSearchEntry } from "@pbd/types/playerHub.types"
 import { describe, expect, it } from "vitest"
-
-const RESULT_LIMIT = 10
 
 const entry = (id: number, webName: string, fullName: string): PlayerSearchEntry => ({
   id,
@@ -26,8 +20,8 @@ const ENZO = entry(10, "Enzo", "Enzo Fernández")
 const PALHINHA = entry(11, "Palhinha", "João Palhinha")
 const SALAH = entry(12, "M.Salah", "Mohamed Salah")
 
-const searchIds = (players: PlayerSearchEntry[], query: string, limit = RESULT_LIMIT): number[] =>
-  searchPlayers(toSearchablePlayers(players), query, limit).map((player) => player.id)
+const searchIds = (players: PlayerSearchEntry[], query: string): number[] =>
+  searchPlayers(toSearchableIndex({ players, clubs: [] }).players, query).map((player) => player.id)
 
 describe("normaliseForSearch", () => {
   it("strips accents that decompose into a base letter and a mark", () => {
@@ -44,8 +38,8 @@ describe("normaliseForSearch", () => {
 })
 
 describe("searchPlayers", () => {
-  it("lists players in their given order when the query is blank", () => {
-    expect(searchIds([COLE_PALMER, ODEGAARD, GYOKERES], "  ", 2)).toEqual([154, 7])
+  it("lists every player in their given order when the query is blank", () => {
+    expect(searchIds([COLE_PALMER, ODEGAARD, GYOKERES], "  ")).toEqual([154, 7, 8])
   })
 
   it("finds players typed without their accents", () => {
@@ -94,8 +88,8 @@ describe("searchPlayers", () => {
     expect(searchIds([insideMatch, PALHINHA, COLE_PALMER], "pal")).toEqual([11, 154, 15])
   })
 
-  it("returns no more players than the limit", () => {
-    expect(searchIds([COLE_PALMER, ALEX_PALMER, PALHINHA], "pal", 2)).toEqual([154, 301])
+  it("returns every matching player, not just the first few", () => {
+    expect(searchIds([COLE_PALMER, ALEX_PALMER, PALHINHA], "pal")).toEqual([154, 301, 11])
   })
 
   it("returns nothing when no player matches", () => {
