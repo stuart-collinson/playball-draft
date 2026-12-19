@@ -1,13 +1,14 @@
 "use client"
 
+import { FilterSection } from "@pbd/components/Filters/FilterSection"
 import { PersonFace } from "@pbd/components/PersonFace/PersonFace"
 import { Avatar, AvatarFallback } from "@pbd/components/ui/avatar"
 import { ToggleGroup, ToggleGroupItem } from "@pbd/components/ui/toggle-group"
 import type { LeaguePerson } from "@pbd/lib/people"
 import { Users } from "lucide-react"
-import type { JSX } from "react"
 
 type Props = {
+  title: string
   people: LeaguePerson[]
   selected: string | null
   onSelect: (person: string | null) => void
@@ -24,17 +25,14 @@ const FACE_CLASSES =
 const LABEL_CLASSES =
   "w-full truncate text-center text-[10px] font-medium text-muted-foreground group-data-[state=on]/person:font-bold group-data-[state=on]/person:text-foreground"
 
-export const ForfeitPersonPicker = ({ people, selected, onSelect }: Props): JSX.Element => (
-  <section className="flex flex-col gap-2.5">
-    <h3 className="font-bold text-[10px] text-muted-foreground uppercase tracking-[0.13em]">
-      Person
-    </h3>
+export const PersonPicker = ({ title, people, selected, onSelect }: Props) => (
+  <FilterSection title={title}>
     <ToggleGroup
       type="single"
       value={selected ?? EVERYONE}
       onValueChange={(value) => onSelect(value === EVERYONE || value === "" ? null : value)}
       spacing={3}
-      aria-label="Person"
+      aria-label={title}
       className="-mx-5 w-auto justify-start overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <ToggleGroupItem value={EVERYONE} className={PERSON_CLASSES}>
@@ -53,5 +51,5 @@ export const ForfeitPersonPicker = ({ people, selected, onSelect }: Props): JSX.
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
-  </section>
+  </FilterSection>
 )

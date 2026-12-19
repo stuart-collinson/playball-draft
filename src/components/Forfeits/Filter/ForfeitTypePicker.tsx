@@ -1,5 +1,6 @@
 "use client"
 
+import { FilterSection } from "@pbd/components/Filters/FilterSection"
 import { ToggleGroup, ToggleGroupItem } from "@pbd/components/ui/toggle-group"
 import { FORFEIT_TYPES, WILDCARD_SUB_TYPES } from "@pbd/lib/constants/Forfeits"
 import type { ForfeitCadence } from "@pbd/lib/constants/Forfeits"
@@ -36,10 +37,7 @@ const optionsFor = (cadence: ForfeitCadence): TypeOption[] =>
   )
 
 export const ForfeitTypePicker = ({ cadence, selected, onSelect }: Props): JSX.Element => (
-  <section className="flex flex-col gap-2.5">
-    <h3 className="font-bold text-[10px] text-muted-foreground uppercase tracking-[0.13em]">
-      Forfeit
-    </h3>
+  <FilterSection title="Forfeit">
     <ToggleGroup
       type="single"
       value={selected ?? ALL_TYPES}
@@ -57,5 +55,5 @@ export const ForfeitTypePicker = ({ cadence, selected, onSelect }: Props): JSX.E
         </ToggleGroupItem>
       ))}
     </ToggleGroup>
-  </section>
+  </FilterSection>
 )

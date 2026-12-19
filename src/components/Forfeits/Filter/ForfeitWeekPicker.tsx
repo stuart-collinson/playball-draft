@@ -1,5 +1,6 @@
 "use client"
 
+import { FilterSection } from "@pbd/components/Filters/FilterSection"
 import { ToggleGroup, ToggleGroupItem } from "@pbd/components/ui/toggle-group"
 import { cn } from "@pbd/lib/className"
 import { FILTER_CHIP_CLASSES } from "@pbd/lib/constants/Pills"
@@ -25,10 +26,7 @@ export const ForfeitWeekPicker = ({
   const weeks = Array.from({ length: playedGameweeks }, (_, index) => String(index + 1))
 
   return (
-    <section className="flex flex-col gap-2.5">
-      <h3 className="font-bold text-[10px] text-muted-foreground uppercase tracking-[0.13em]">
-        Game week
-      </h3>
+    <FilterSection title="Game week">
       <ToggleGroup
         type="single"
         value={selected ?? ALL_WEEKS}
@@ -51,6 +49,6 @@ export const ForfeitWeekPicker = ({
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-    </section>
+    </FilterSection>
   )
 }
