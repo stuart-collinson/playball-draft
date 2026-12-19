@@ -1,5 +1,6 @@
 "use client"
 
+import { DrawerScrollArea } from "@pbd/components/DrawerScrollArea/DrawerScrollArea"
 import { ForfeitLeaguePicker } from "@pbd/components/Forfeits/Filter/ForfeitLeaguePicker"
 import { ForfeitPersonPicker } from "@pbd/components/Forfeits/Filter/ForfeitPersonPicker"
 import { ForfeitSchedulePicker } from "@pbd/components/Forfeits/Filter/ForfeitSchedulePicker"
@@ -68,7 +69,7 @@ export const ForfeitsFilterSheet = ({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <DrawerScrollArea className="flex flex-col gap-5 px-5 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {leagueSelectable && <ForfeitLeaguePicker selected={scope} onSelect={selectLeague} />}
           <ForfeitSchedulePicker selected={cadence} onSelect={selectCadence} />
           <ForfeitTypePicker
@@ -88,7 +89,7 @@ export const ForfeitsFilterSheet = ({
             selected={person}
             onSelect={selectPerson}
           />
-        </div>
+        </DrawerScrollArea>
 
         <DrawerFooter className="flex-row items-center gap-3 border-t px-5 pt-4">
           <Button

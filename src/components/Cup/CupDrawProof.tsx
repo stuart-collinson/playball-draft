@@ -1,5 +1,6 @@
 "use client"
 
+import { DrawerScrollArea } from "@pbd/components/DrawerScrollArea/DrawerScrollArea"
 import { Button } from "@pbd/components/ui/button"
 import {
   Drawer,
@@ -68,7 +69,7 @@ export const CupDrawProof = ({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <DrawerScrollArea className="flex flex-col gap-5 px-5 pb-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <section className="flex flex-col gap-2">
             <h3 className="font-black text-[10px] text-muted-foreground uppercase tracking-[0.25em]">
               How the draw ran
@@ -129,7 +130,7 @@ export const CupDrawProof = ({
           <p className="text-[10px] text-muted-foreground uppercase tracking-wider">
             Drawn {fmtDate(createdAt)}
           </p>
-        </div>
+        </DrawerScrollArea>
       </DrawerContent>
     </Drawer>
   )
