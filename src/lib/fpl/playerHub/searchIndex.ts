@@ -1,6 +1,10 @@
 import { POSITION_LABELS } from "@pbd/lib/constants/Fpl"
 import type { BootstrapStaticResponse, FplElement } from "@pbd/types/fpl.types"
-import type { PlayerSearchEntry } from "@pbd/types/playerHub.types"
+import type {
+  PlayerHubClub,
+  PlayerSearchEntry,
+  PlayerSearchIndex,
+} from "@pbd/types/playerHub.types"
 
 type SearchIndexSource = Pick<BootstrapStaticResponse, "elements" | "teams">
 
@@ -19,10 +23,18 @@ export const toPlayerSearchEntry = (
   totalPoints: element.total_points,
 })
 
-export const buildPlayerSearchIndex = (source: SearchIndexSource): PlayerSearchEntry[] => {
+const listClubs = (teams: SearchIndexSource["teams"]): PlayerHubClub[] =>
+  teams
+    .map((team) => ({ shortName: team.short_name, name: team.name }))
+    .sort((first, second) => first.name.localeCompare(second.name))
+
+export const buildPlayerSearchIndex = (source: SearchIndexSource): PlayerSearchIndex => {
   const clubByTeamId = clubsByTeamId(source.teams)
 
-  return source.elements
-    .map((element) => toPlayerSearchEntry(element, clubByTeamId))
-    .sort((first, second) => second.totalPoints - first.totalPoints || first.id - second.id)
+  return {
+    players: source.elements
+      .map((element) => toPlayerSearchEntry(element, clubByTeamId))
+      .sort((first, second) => second.totalPoints - first.totalPoints || first.id - second.id),
+    clubs: listClubs(source.teams),
+  }
 }

@@ -1,4 +1,9 @@
-import type { PlayerSearchEntry, SearchablePlayer } from "@pbd/types/playerHub.types"
+import type {
+  PlayerSearchEntry,
+  PlayerSearchIndex,
+  SearchablePlayer,
+  SearchablePlayerIndex,
+} from "@pbd/types/playerHub.types"
 
 type PlayerMatch = {
   player: PlayerSearchEntry
@@ -50,7 +55,7 @@ const withoutInitials = (normalised: string): string =>
     .filter((word) => word.length > 1)
     .join(" ")
 
-export const toSearchablePlayers = (players: PlayerSearchEntry[]): SearchablePlayer[] =>
+const toSearchablePlayers = (players: PlayerSearchEntry[]): SearchablePlayer[] =>
   players.map((player) => {
     const webName = normaliseForSearch(player.webName)
     const fullName = normaliseForSearch(player.fullName)
@@ -63,6 +68,11 @@ export const toSearchablePlayers = (players: PlayerSearchEntry[]): SearchablePla
       compactNames: [withoutSpaces(webName), withoutSpaces(fullName)],
     }
   })
+
+export const toSearchableIndex = (index: PlayerSearchIndex): SearchablePlayerIndex => ({
+  players: toSearchablePlayers(index.players),
+  clubs: index.clubs,
+})
 
 const matchTier = (candidate: SearchablePlayer, query: string, tokens: string[]): number | null => {
   if (candidate.names.includes(query)) return MATCH_TIERS.exactName
@@ -80,10 +90,9 @@ const matchTier = (candidate: SearchablePlayer, query: string, tokens: string[])
 export const searchPlayers = (
   candidates: SearchablePlayer[],
   rawQuery: string,
-  limit: number,
 ): PlayerSearchEntry[] => {
   const query = normaliseForSearch(rawQuery)
-  if (!query) return candidates.slice(0, limit).map((candidate) => candidate.player)
+  if (!query) return candidates.map((candidate) => candidate.player)
 
   const tokens = query.split(" ")
 
@@ -93,6 +102,5 @@ export const searchPlayers = (
       return tier === null ? [] : [{ player: candidate.player, tier, rank }]
     })
     .sort((first, second) => first.tier - second.tier || first.rank - second.rank)
-    .slice(0, limit)
     .map((match) => match.player)
 }

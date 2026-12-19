@@ -58,6 +58,13 @@ export const leaguePeople = (scope: LeagueScope): LeaguePerson[] => {
   })
 }
 
+const PARTICIPANTS_BY_SLUG = new Map(
+  PARTICIPANTS.map((participant) => [personSlug(participant.name), participant]),
+)
+
+export const participantForSlug = (slug: string): Participant | null =>
+  PARTICIPANTS_BY_SLUG.get(slug) ?? null
+
 const PARTICIPANT_LABELS_BY_SLUG = new Map(
   PARTICIPANTS.map((participant) => [
     personSlug(participant.name),

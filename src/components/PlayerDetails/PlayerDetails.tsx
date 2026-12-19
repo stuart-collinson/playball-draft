@@ -1,5 +1,6 @@
 "use client"
 
+import { DrawerScrollArea } from "@pbd/components/DrawerScrollArea/DrawerScrollArea"
 import { PlayerSquad } from "@pbd/components/PlayerDetails/PlayerSquad"
 import { PlayerStats } from "@pbd/components/PlayerDetails/PlayerStats"
 import { Avatar, AvatarFallback, AvatarImage } from "@pbd/components/ui/avatar"
@@ -29,7 +30,7 @@ type Props = {
   onClose: () => void
 }
 
-const TAB_CONTENT_CLASSES = "flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2"
+const TAB_CONTENT_CLASSES = "flex flex-col gap-2 pb-2"
 
 export const PlayerDetails = ({ player, onClose }: Props): JSX.Element => {
   const lastPlayerRef = useRef<PlayerDialogData | null>(player)
@@ -95,11 +96,15 @@ export const PlayerDetails = ({ player, onClose }: Props): JSX.Element => {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="stats" className={TAB_CONTENT_CLASSES}>
-              <PlayerStats player={shown} />
+            <TabsContent value="stats" asChild>
+              <DrawerScrollArea className={TAB_CONTENT_CLASSES}>
+                <PlayerStats player={shown} />
+              </DrawerScrollArea>
             </TabsContent>
-            <TabsContent value="squad" className={TAB_CONTENT_CLASSES}>
-              <PlayerSquad player={shown} />
+            <TabsContent value="squad" asChild>
+              <DrawerScrollArea className={TAB_CONTENT_CLASSES}>
+                <PlayerSquad player={shown} />
+              </DrawerScrollArea>
             </TabsContent>
           </Tabs>
 

@@ -1,5 +1,6 @@
 "use client"
 
+import { FilterSection } from "@pbd/components/Filters/FilterSection"
 import { ToggleGroup, ToggleGroupItem } from "@pbd/components/ui/toggle-group"
 import type { ForfeitCadence } from "@pbd/lib/constants/Forfeits"
 import { FILTER_CHIP_PILL_CLASSES } from "@pbd/lib/constants/Pills"
@@ -22,10 +23,7 @@ export const ForfeitSchedulePicker = ({ selected, onSelect }: Props): JSX.Elemen
   }
 
   return (
-    <section className="flex flex-col gap-2.5">
-      <h3 className="font-bold text-[10px] text-muted-foreground uppercase tracking-[0.13em]">
-        Schedule
-      </h3>
+    <FilterSection title="Schedule">
       <ToggleGroup
         type="single"
         value={selected}
@@ -44,6 +42,6 @@ export const ForfeitSchedulePicker = ({ selected, onSelect }: Props): JSX.Elemen
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-    </section>
+    </FilterSection>
   )
 }

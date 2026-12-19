@@ -180,11 +180,16 @@ skin, a wizard step — stays in component state.
 
 **Player search never leaves the browser.** The Player Hub loads one slim index of every player
 (about 14 KB gzipped, a seventh of the bootstrap it is cut from), pre-sorted by points and cached
-for a gameweek. Each keystroke filters it in memory in well under a millisecond, ignoring accents,
-so "odegaard" finds Ødegaard. Only opening a player asks the server for anything: one profile call
-that reads ownership from both leagues' `element-status`. A league FPL can't answer for shows
+for a gameweek, along with this season's clubs. Each keystroke filters it in memory in well under a
+millisecond, ignoring accents, so "odegaard" finds Ødegaard. The position and club filters run on
+the same index; the club list comes from FPL's teams, so promoted and relegated sides change with
+the season on their own. Picking an owner asks for that league's `element-status` once, cached per
+league, so switching between managers in one league is instant. If it fails, the hub says the squad
+is unavailable rather than showing an empty one. Opening a player makes one profile call that reads
+ownership from both leagues' `element-status`. A league FPL can't answer for shows
 "Owner unknown", never a false free agent, and the owner's story is only told when every list it
-depends on loaded and agrees the owner still has him.
+depends on loaded and agrees the owner still has him. Search, filters and the open player all live
+in the URL, so a filtered view can be shared or reached with Back.
 
 **View selection lives in the URL, not in state.** Each stat is its own route, driven by a registry
 in `src/lib/constants/Stats.ts` that holds the slug, both label forms and a `STAT_VIEWS` spec. The
@@ -196,7 +201,11 @@ so the menu and the routes cannot drift apart.
 (`getLeagueIds`, `getLeagueLabel`, `IS_VALID_LEAGUE_SCOPE`) for every page. `LeagueFilter` is the one
 league switcher, embedded in `PageTitle` so every page gets it. `LeagueStack` renders one child per
 league and is what makes the Combined views work. `EmptyState` backs every empty and "coming soon"
-screen.
+screen. `FilterBar`, `FilterSheet`, `FilterSection` and `PersonPicker` in `src/components/Filters`
+give the Forfeits and Player Hub filters one look. Every drawer's scrolling body is a
+`DrawerScrollArea`, which tells vaul never to drag from it: a top drawer's close swipe is the same
+gesture as scrolling its content down, so without it vaul closed the drawer instead of scrolling.
+Drawers still close from their header, their handle, the close button or a tap outside.
 
 **Layout.** `src/app` routes · `src/components` (one folder per component; `ui/` holds the
 shadcn-style primitives) · `src/hooks/<domain>` one hook per query · `src/lib` pure logic, no React,

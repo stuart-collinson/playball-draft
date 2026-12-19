@@ -128,6 +128,11 @@ export const playerProfileOptions = (trpc: Trpc, elementId: number | null) => ({
   ...FRESHNESS.matchDay,
 })
 
+export const leagueOwnedPlayersOptions = (trpc: Trpc, leagueId: number | null) => ({
+  ...trpc.fpl.leagueOwnedPlayers.queryOptions(leagueId === null ? skipToken : { leagueId }),
+  ...FRESHNESS.matchDay,
+})
+
 export const draftChoicesOptions = (trpc: Trpc, leagueId: number) => ({
   ...trpc.fpl.draftChoices.queryOptions({ leagueId }),
   ...FRESHNESS.stable,

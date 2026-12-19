@@ -1,5 +1,6 @@
 "use client"
 
+import { FilterSection } from "@pbd/components/Filters/FilterSection"
 import { ToggleGroup, ToggleGroupItem } from "@pbd/components/ui/toggle-group"
 import { LEAGUE_SLUGS } from "@pbd/lib/constants/Fpl"
 import { FILTER_CHIP_PILL_CLASSES } from "@pbd/lib/constants/Pills"
@@ -20,10 +21,7 @@ export const ForfeitLeaguePicker = ({ selected, onSelect }: Props): JSX.Element 
   }
 
   return (
-    <section className="flex flex-col gap-2.5">
-      <h3 className="font-bold text-[10px] text-muted-foreground uppercase tracking-[0.13em]">
-        League
-      </h3>
+    <FilterSection title="League">
       <ToggleGroup
         type="single"
         value={selected}
@@ -38,6 +36,6 @@ export const ForfeitLeaguePicker = ({ selected, onSelect }: Props): JSX.Element 
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-    </section>
+    </FilterSection>
   )
 }

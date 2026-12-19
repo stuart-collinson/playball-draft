@@ -1,5 +1,6 @@
 "use client"
 
+import { DrawerScrollArea } from "@pbd/components/DrawerScrollArea/DrawerScrollArea"
 import { GameweekSummaryContent } from "@pbd/components/GameweekSummary/GameweekSummaryContent"
 import { GameweekSummaryHeading } from "@pbd/components/GameweekSummary/GameweekSummaryHeading"
 import { HomeShareButton } from "@pbd/components/Home/HomeShareButton"
@@ -37,7 +38,7 @@ export const GameweekSummaryDrawer = ({ league, isOpen }: Props): JSX.Element =>
         </Button>
       </DrawerClose>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-2.5">
+      <DrawerScrollArea className="px-4 pt-3 pb-2.5">
         <div ref={captureRef} className="flex flex-col gap-3 bg-card">
           <GameweekSummaryHeading league={league} summary={summary} />
           <GameweekSummaryContent
@@ -47,7 +48,7 @@ export const GameweekSummaryDrawer = ({ league, isOpen }: Props): JSX.Element =>
             isError={isError}
           />
         </div>
-      </div>
+      </DrawerScrollArea>
 
       {hasManagers && (
         <div className="shrink-0 px-4 pb-2">
