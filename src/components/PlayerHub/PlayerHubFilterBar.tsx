@@ -2,14 +2,18 @@
 
 import { FilterBar } from "@pbd/components/Filters/FilterBar"
 import { PlayerHubFilterSheet } from "@pbd/components/PlayerHub/PlayerHubFilterSheet"
-import { usePlayerHubFilterActions } from "@pbd/hooks/fpl/usePlayerHubFilterActions"
 import { usePlayerHubFilters } from "@pbd/hooks/fpl/usePlayerHubFilters"
 import type { ActiveFilter } from "@pbd/types/filters.types"
+import type { PlayerHubFilterActions } from "@pbd/types/playerHub.types"
 import { useState } from "react"
 
-export const PlayerHubFilterBar = () => {
+type Props = {
+  actions: PlayerHubFilterActions
+}
+
+export const PlayerHubFilterBar = ({ actions }: Props) => {
   const { club, position, owner } = usePlayerHubFilters()
-  const { selectClub, selectPosition, selectOwner } = usePlayerHubFilterActions()
+  const { selectClub, selectPosition, selectOwner } = actions
   const [isSheetOpen, setSheetOpen] = useState(false)
 
   const active: ActiveFilter[] = [
@@ -23,7 +27,7 @@ export const PlayerHubFilterBar = () => {
   return (
     <>
       <FilterBar activeFilters={active} onOpen={() => setSheetOpen(true)} />
-      <PlayerHubFilterSheet open={isSheetOpen} onOpenChange={setSheetOpen} />
+      <PlayerHubFilterSheet actions={actions} open={isSheetOpen} onOpenChange={setSheetOpen} />
     </>
   )
 }

@@ -31,7 +31,7 @@ const resultListKey = (
 
 export const PlayerHub = () => {
   const { data: index } = usePlayerSearchIndex()
-  const { draftQuery, setDraftQuery, selectedPlayerId, openPlayer, closePlayer } =
+  const { draftQuery, setDraftQuery, selectedPlayerId, openPlayer, closePlayer, filterActions } =
     usePlayerHubUrlState()
   const filters = usePlayerHubFilters()
   const { owner } = filters
@@ -51,7 +51,7 @@ export const PlayerHub = () => {
   return (
     <div className="flex flex-col gap-4">
       <PlayerSearchBox value={draftQuery} onChange={setDraftQuery} onSubmit={openTopResult} />
-      <PlayerHubFilterBar />
+      <PlayerHubFilterBar actions={filterActions} />
       <PlayerResultsBody
         owner={owner}
         isLoadingSquad={leagueOwnedPlayers.isPending}

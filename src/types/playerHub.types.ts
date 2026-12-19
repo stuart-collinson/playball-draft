@@ -44,6 +44,13 @@ export type PlayerHubOwner = {
   leagueId: number
 }
 
+export type PlayerHubFilterActions = {
+  selectClub: (club: string | null) => void
+  selectPosition: (position: string | null) => void
+  selectOwner: (owner: string | null) => void
+  clearFilters: () => void
+}
+
 export type PlayerHubFilters = {
   club: PlayerHubClub | null
   position: PositionFilter | null
