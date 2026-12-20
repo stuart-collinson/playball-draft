@@ -1,11 +1,11 @@
 "use client"
 
+import { KeyInput } from "@pbd/components/UnlockCard/KeyInput"
 import { Button } from "@pbd/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@pbd/components/ui/field"
-import { Input } from "@pbd/components/ui/input"
 import type { GateAudience } from "@pbd/lib/forfeits/gateTokens"
 import { resetViewportZoom } from "@pbd/lib/viewportZoom"
-import type { FormEvent, JSX } from "react"
+import type { FormEvent } from "react"
 import { useId, useState } from "react"
 
 type Status = "idle" | "checking" | "wrong" | "error"
@@ -25,12 +25,12 @@ const ERROR_TEXT: Partial<Record<Status, string>> = {
   error: "Couldn't check that just now. Try again in a moment.",
 }
 
-export const UnlockForm = ({ audience, placeholder, onUnlocked }: Props): JSX.Element => {
+export const UnlockForm = ({ audience, placeholder, onUnlocked }: Props) => {
   const passwordId = useId()
   const [password, setPassword] = useState("")
   const [status, setStatus] = useState<Status>("idle")
 
-  const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setStatus("checking")
 
@@ -53,7 +53,7 @@ export const UnlockForm = ({ audience, placeholder, onUnlocked }: Props): JSX.El
     }
   }
 
-  const onChange = (value: string): void => {
+  const onChange = (value: string) => {
     setPassword(value)
     if (status === "wrong" || status === "error") setStatus("idle")
   }
@@ -66,17 +66,14 @@ export const UnlockForm = ({ audience, placeholder, onUnlocked }: Props): JSX.El
         <FieldLabel htmlFor={passwordId} className="sr-only">
           Access key
         </FieldLabel>
-        <Input
+        <KeyInput
           id={passwordId}
-          type="password"
           value={password}
-          onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          aria-invalid={status === "wrong" || undefined}
-          autoComplete="off"
-          className="h-12 text-center"
+          isInvalid={status === "wrong"}
+          onChange={onChange}
         />
-        {errorText && <FieldError className="text-center">{errorText}</FieldError>}
+        {errorText && <FieldError>{errorText}</FieldError>}
       </Field>
 
       <Button
