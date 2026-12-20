@@ -2,55 +2,69 @@
 
 import { UnlockForm } from "@pbd/components/UnlockCard/UnlockForm"
 import { Button } from "@pbd/components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@pbd/components/ui/dialog"
-import { cn } from "@pbd/lib/className"
+import { Popover, PopoverContent, PopoverTrigger } from "@pbd/components/ui/popover"
 import { EXTRA_HREF } from "@pbd/lib/constants/Pages"
-import { KeyRound } from "lucide-react"
-import type { JSX } from "react"
-import { useState } from "react"
+import { Key, X } from "lucide-react"
+import { useId, useState } from "react"
 
-type Props = {
-  className?: string
-}
+const PANEL_GAP_PX = 14
 
-export const AccessKeyButton = ({ className }: Props): JSX.Element => {
-  const [open, setOpen] = useState(false)
+const VIEWPORT_MARGIN_PX = 12
 
-  const onUnlocked = (): void => {
-    setOpen(false)
+export const AccessKeyButton = () => {
+  const titleId = useId()
+  const descriptionId = useId()
+  const [isOpen, setIsOpen] = useState(false)
+
+  const onUnlocked = () => {
+    setIsOpen(false)
     window.location.assign(EXTRA_HREF)
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
           aria-label="Enter your access key"
-          className={cn("text-muted-foreground hover:text-foreground", className)}
+          className="-mr-2 size-10 rounded-lg text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
         >
-          <KeyRound />
+          <Key className="size-[18px]" />
         </Button>
-      </DialogTrigger>
+      </PopoverTrigger>
 
-      <DialogContent className="top-6 translate-y-0 rounded-2xl bg-card sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>Enter your access key</DialogTitle>
-          <DialogDescription>
-            The league key opens the forfeit archive. The admin key opens that and the admin area
-            too.
-          </DialogDescription>
-        </DialogHeader>
-        <UnlockForm audience="view" placeholder="Access key" onUnlocked={onUnlocked} />
-      </DialogContent>
-    </Dialog>
+      <PopoverContent
+        align="end"
+        sideOffset={PANEL_GAP_PX}
+        collisionPadding={VIEWPORT_MARGIN_PX}
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        className="relative w-80 rounded-2xl bg-card p-4 shadow-black/30 shadow-xl"
+      >
+        <h2
+          id={titleId}
+          className="mb-3 font-mono text-[11px] text-muted-foreground uppercase leading-8 tracking-[0.2em]"
+        >
+          Access key
+        </h2>
+
+        <UnlockForm audience="view" placeholder="Paste access key" onUnlocked={onUnlocked} />
+
+        <p id={descriptionId} className="mt-3 text-muted-foreground text-xs">
+          The league key opens the forfeit archive. The admin key opens that and the admin area too.
+        </p>
+
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Close"
+          onClick={() => setIsOpen(false)}
+          className="absolute top-4 right-3 text-muted-foreground hover:text-foreground"
+        >
+          <X />
+        </Button>
+      </PopoverContent>
+    </Popover>
   )
 }
