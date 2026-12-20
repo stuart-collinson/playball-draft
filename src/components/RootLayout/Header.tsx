@@ -1,11 +1,9 @@
 "use client"
 
 import { AccessKeyButton } from "@pbd/components/RootLayout/AccessKeyButton"
-import { SplitFlapText } from "@pbd/components/ui/split-flap-text"
-import { useGameState } from "@pbd/hooks/fpl/useGameState"
-import { APP_NAME, CURRENT_SEASON } from "@pbd/lib/constants/App"
+import { GameweekBadge } from "@pbd/components/RootLayout/GameweekBadge"
+import { Separator } from "@pbd/components/ui/separator"
 import { usePathname } from "next/navigation"
-import type { JSX } from "react"
 
 type Props = {
   showAccessKey: boolean
@@ -13,46 +11,30 @@ type Props = {
 
 const HEADERLESS_PATHNAME = "/home"
 
-const BOARD_CYCLE_DELAY_MS = 5000
-
-const BOARD_FLIP_DURATION_SECONDS = 0.24
-
-const BOARD_STAGGER_SECONDS = 0.14
-
-const BOARD_FLIPS_PER_CHAR = 7
-
-const BOARD_FONT_SIZE = "clamp(18px, 5.6vw, 30px)"
-
-const boardWords = (gameweek: number | null): string[] => [
-  APP_NAME.toUpperCase(),
-  `SEASON ${CURRENT_SEASON}`,
-  ...(gameweek === null ? [] : [`GAMEWEEK ${gameweek}`]),
-]
-
-export const Header = ({ showAccessKey }: Props): JSX.Element | null => {
+export const Header = ({ showAccessKey }: Props) => {
   const pathname = usePathname()
-  const { data: gameState } = useGameState()
 
   if (pathname === HEADERLESS_PATHNAME) return null
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto grid h-16 max-w-5xl grid-cols-[2.25rem_1fr_2.25rem] items-center px-4">
-        <SplitFlapText
-          words={boardWords(gameState?.currentEvent ?? null)}
-          cycleDelay={BOARD_CYCLE_DELAY_MS}
-          flipDuration={BOARD_FLIP_DURATION_SECONDS}
-          stagger={BOARD_STAGGER_SECONDS}
-          flipsPerChar={BOARD_FLIPS_PER_CHAR}
-          fontSize={BOARD_FONT_SIZE}
-          gap={2}
-          tileRadius={4}
-          tileColor="var(--muted)"
-          textColor="var(--foreground)"
-          aria-label={APP_NAME}
-          className="col-start-2 justify-self-center"
-        />
-        {showAccessKey && <AccessKeyButton className="col-start-3 justify-self-end" />}
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4">
+        <p className="font-bold text-[22px] leading-none tracking-tight">
+          Playball <span className="font-normal text-muted-foreground">Draft</span>
+        </p>
+
+        <div className="flex items-center gap-3">
+          <GameweekBadge />
+          {showAccessKey && (
+            <>
+              <Separator
+                orientation="vertical"
+                className="first:hidden data-[orientation=vertical]:h-5"
+              />
+              <AccessKeyButton />
+            </>
+          )}
+        </div>
       </div>
     </header>
   )
