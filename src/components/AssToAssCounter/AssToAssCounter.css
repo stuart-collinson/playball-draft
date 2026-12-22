@@ -1,0 +1,67 @@
+@keyframes ass-to-ass-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes ass-to-ass-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.ass-to-ass-ticker {
+  --ass-to-ass-red: oklch(52% 0.2 23);
+  --ass-to-ass-ink: oklch(21% 0.01 265);
+  --ass-to-ass-paper: oklch(95.5% 0.01 85);
+  --ass-to-ass-gold: oklch(86% 0.16 85);
+
+  background-color: var(--ass-to-ass-paper);
+  color: var(--ass-to-ass-ink);
+  border-top: 2px solid var(--ass-to-ass-red);
+}
+
+.ass-to-ass-tag {
+  background-color: var(--ass-to-ass-red);
+  color: oklch(100% 0 0);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.6em) 100%, 0 100%);
+}
+
+.ass-to-ass-blink {
+  animation: ass-to-ass-blink 1.2s ease-in-out infinite;
+}
+
+.ass-to-ass-track {
+  animation: ass-to-ass-scroll 78s linear infinite;
+}
+
+.ass-to-ass-ticker:hover .ass-to-ass-track {
+  animation-play-state: paused;
+}
+
+.ass-to-ass-separator {
+  background-color: var(--ass-to-ass-red);
+}
+
+.ass-to-ass-day {
+  background-color: var(--ass-to-ass-ink);
+  color: oklch(100% 0 0);
+}
+
+.ass-to-ass-day-number {
+  color: var(--ass-to-ass-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ass-to-ass-blink,
+  .ass-to-ass-track {
+    animation: none;
+  }
+}

@@ -1,5 +1,6 @@
 "use client"
 
+import { AssToAssCounter } from "@pbd/components/AssToAssCounter/AssToAssCounter"
 import { AccessKeyButton } from "@pbd/components/RootLayout/AccessKeyButton"
 import { GameweekBadge } from "@pbd/components/RootLayout/GameweekBadge"
 import { Separator } from "@pbd/components/ui/separator"
@@ -36,6 +37,7 @@ export const Header = ({ showAccessKey }: Props) => {
           )}
         </div>
       </div>
+      <AssToAssCounter />
     </header>
   )
 }
