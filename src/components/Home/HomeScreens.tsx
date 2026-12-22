@@ -1,5 +1,6 @@
 "use client"
 
+import { AssToAssCounter } from "@pbd/components/AssToAssCounter/AssToAssCounter"
 import { DataErrorBoundary } from "@pbd/components/DataErrorBoundary/DataErrorBoundary"
 import { HomeScreenBody } from "@pbd/components/Home/HomeScreenBody"
 import { HomeScreenFit } from "@pbd/components/Home/HomeScreenFit"
@@ -19,6 +20,7 @@ export const HomeScreens = ({ canViewForfeits }: Props): JSX.Element => {
 
   return (
     <div className={HOME_FRAME_CLASSES}>
+      <AssToAssCounter className="shrink-0 sm:rounded-2xl" />
       <div className="shrink-0 px-4 sm:px-0">
         <HomeScreenTabs active={screen} onSelect={setScreen} />
       </div>
