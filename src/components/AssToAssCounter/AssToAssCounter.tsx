@@ -14,7 +14,7 @@ type Props = {
 
 const tickerFont = Oswald({ weight: ["500", "700"], subsets: ["latin"], display: "swap" })
 
-const SEAMLESS_LOOP_PASSES = ["first", "second", "third", "fourth"] as const
+const SEAMLESS_LOOP_PASSES = ["first", "second", "third", "fourth", "fifth", "sixth"] as const
 
 export const AssToAssCounter = ({ className }: Props) => {
   const counter = useAssToAssCounter()
